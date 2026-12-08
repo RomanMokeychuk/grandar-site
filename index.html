@@ -5,6 +5,8 @@
 <meta name="robots" content="noindex">
 <meta name="description" content="GRANDAR організовує морські, автомобільні та залізничні перевезення, митне оформлення і складську логістику між Азією, Україною та Європою.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Geologica:wght@200;300;400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/fontawesome.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/brands.min.css">
 <style>
 /* VOICE a company website, confident and plain
    IDEA the quayside: painted steel, container lettering
@@ -30,6 +32,8 @@ ul{margin:0;padding:0;list-style:none}
 .top{position:sticky;top:0;z-index:5;background:#17140f;color:#fff;display:flex;align-items:center;gap:28px;padding-block:10px}
 .logo{display:flex;align-items:center;gap:12px;margin-right:auto}.logo svg{display:block}
 .top nav{display:flex;gap:24px}.top nav a{text-decoration:none;font-weight:400;font-size:15.5px;padding:10px 0}.top nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.soc{display:flex;gap:8px}.soc a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffffff14;color:#ffd777;font-size:19px;text-decoration:none;transition:background .2s,color .2s,transform .2s}.soc a:hover{background:var(--sun);color:#1d1508;transform:translateY(-2px)}.soc.hd a{width:38px;height:38px;font-size:17px}
+@media(max-width:1240px){.soc.hd{display:none}}
 .tel{font-weight:500;white-space:nowrap;text-decoration:none;padding:10px 0}
 @media(max-width:1000px){.top{flex-wrap:wrap;gap:0 20px}.top nav{order:3;width:100%;gap:20px;overflow-x:auto}.top nav a{flex:none}}
 @media(max-width:600px){.top nav{gap:16px;font-size:15px}.logo .word{width:104px}.top{padding-block:6px 0}html{scroll-padding-top:110px}}
@@ -38,8 +42,9 @@ ul{margin:0;padding:0;list-style:none}
 <a class="logo" href="#top" aria-label="GRANDAR, на початок">
 <svg width="44" height="46" viewBox="79 54 377 387" aria-hidden="true"><use href="#mono"/></svg>
 <svg class="word" width="130" height="20" viewBox="14 434 816 118" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M367.5 441.8L367.0 442.5L367.0 446.2L368.0 447.8L370.2 448.0L375.0 449.8L377.5 451.2L379.5 453.5L381.2 458.8L381.8 468.5L381.8 523.5L381.2 531.8L380.0 534.5L377.0 537.2L374.2 538.2L367.8 539.0L367.0 540.0L367.0 543.8L367.5 544.8L370.8 545.2L404.2 545.0L405.2 544.0L405.5 540.5L404.5 539.0L396.0 538.0L393.0 536.2L391.2 534.5L390.2 532.5L389.5 527.8L389.5 467.0L390.2 466.0L391.0 466.0L456.5 543.0L459.8 546.0L464.8 546.0L465.8 544.8L465.8 459.0L466.5 454.2L467.8 451.5L470.2 449.5L475.8 447.8L480.8 447.5L481.5 446.5L481.2 441.8L444.0 441.5L443.0 442.5L443.0 446.5L443.8 447.5L448.5 448.0L453.0 449.5L456.2 452.2L457.2 454.8L457.2 457.0L458.0 459.8L458.2 509.5L457.5 510.8L456.2 510.5L427.0 476.0L397.5 442.0L396.5 441.5L370.8 441.2ZM489.5 441.2L489.0 442.0L489.2 447.0L490.0 447.5L496.0 447.8L499.8 449.0L502.8 451.8L503.8 454.0L504.2 457.0L504.0 531.8L502.8 534.8L500.5 536.8L497.0 538.2L489.5 539.2L488.8 542.0L489.5 545.0L542.0 545.0L551.0 544.5L563.8 542.0L571.8 539.2L579.8 534.8L585.5 530.0L591.2 523.0L596.5 512.8L598.2 507.2L599.2 501.8L599.5 488.8L598.5 482.2L594.5 470.2L587.2 459.2L583.0 455.0L577.5 450.5L571.2 447.0L564.5 444.2L551.5 441.2L545.0 441.0L541.5 440.2L515.8 440.2ZM527.5 448.0L531.8 447.8L543.0 448.5L547.8 449.5L556.0 452.8L561.2 456.8L565.8 461.5L570.0 468.2L573.2 476.8L575.0 486.5L575.2 496.5L574.2 506.0L572.0 514.2L567.5 524.0L564.5 528.0L559.5 532.5L552.8 535.8L545.5 537.2L534.8 537.2L529.8 535.5L528.0 534.0L526.5 531.8L526.0 524.0L526.0 449.0ZM712.0 441.8L711.8 445.8L712.2 447.0L713.0 447.5L716.2 447.5L721.2 448.5L723.8 450.0L726.2 454.0L727.0 458.0L727.0 528.2L726.0 532.8L723.5 536.5L720.2 538.0L713.0 539.0L712.0 539.8L711.8 543.8L712.8 545.0L759.2 545.2L763.0 545.0L763.5 544.5L763.8 540.0L763.2 539.2L756.0 538.2L753.0 537.0L750.0 534.5L749.0 532.0L748.5 528.5L748.5 499.8L749.8 498.5L761.2 498.8L765.2 499.8L767.0 500.8L771.8 505.8L779.0 517.0L786.5 530.0L793.5 540.5L797.2 544.8L803.5 545.2L824.0 545.0L824.5 544.5L825.0 541.0L824.5 539.2L818.5 537.2L815.8 535.2L811.5 531.0L792.8 503.8L789.0 499.5L783.0 494.5L784.0 493.2L791.0 490.5L796.2 487.2L800.8 482.8L803.5 477.8L804.5 474.8L805.2 469.5L804.5 462.8L802.2 457.0L797.8 451.0L793.0 447.2L785.2 443.5L775.5 441.2L769.5 441.0L766.2 440.2L724.5 440.2L713.0 441.0ZM749.2 448.0L759.0 447.8L765.5 448.8L775.0 452.2L778.5 455.5L780.2 458.5L781.2 461.5L782.2 467.8L782.0 472.0L780.5 479.2L778.5 483.0L775.5 486.0L769.2 488.8L763.8 490.0L750.5 490.8L748.8 489.8L748.5 449.0ZM139.8 441.8L139.5 446.2L140.2 447.2L147.0 447.8L150.5 449.2L152.8 451.2L154.2 454.8L154.2 457.2L154.8 458.5L155.0 525.5L154.2 531.5L152.5 535.2L150.0 537.2L147.5 538.2L140.0 539.2L139.5 540.0L139.5 544.0L140.2 545.0L190.0 545.2L191.2 544.5L191.8 542.0L191.0 539.2L183.8 538.2L180.5 537.0L178.5 535.2L176.8 532.0L176.2 528.5L176.2 500.0L177.8 498.5L189.2 498.8L193.0 499.5L194.8 500.5L197.5 503.2L201.2 508.2L218.2 536.0L223.0 542.8L225.0 544.8L227.0 545.2L252.0 545.0L252.5 544.5L252.5 539.2L246.2 537.2L244.0 535.8L240.0 531.8L234.0 523.8L222.0 505.5L215.2 498.0L211.5 495.5L210.8 494.5L211.5 493.2L219.2 490.2L223.8 487.5L228.0 483.5L230.2 480.0L232.0 476.0L232.8 472.0L232.5 463.2L229.8 456.2L226.0 451.2L220.5 447.0L215.2 444.2L209.8 442.5L203.5 441.2L200.0 441.2L193.2 440.2L167.0 440.0L140.8 441.0ZM177.2 447.8L187.0 447.8L188.8 448.5L192.0 448.5L196.2 449.5L202.2 452.0L206.2 455.5L208.0 458.5L209.2 462.2L210.0 470.2L209.2 475.8L208.0 479.5L206.2 483.0L203.2 486.0L197.8 488.5L192.0 490.0L183.5 490.8L177.5 490.8L176.8 490.2L176.2 489.2L176.2 449.2ZM35.0 455.8L28.2 464.2L25.2 469.5L22.5 476.8L20.2 486.5L20.2 500.2L23.0 511.2L26.5 520.0L31.0 527.0L37.8 534.2L44.2 539.2L52.5 543.5L58.8 545.5L65.8 546.8L76.0 547.0L84.5 546.5L106.8 541.8L116.8 540.5L121.8 540.5L122.8 540.0L123.0 516.2L123.5 510.5L124.5 507.8L126.5 505.8L133.5 503.8L134.0 502.8L133.8 498.5L132.8 497.8L96.8 497.5L88.5 498.0L87.8 499.0L87.8 502.8L88.2 503.5L96.8 505.0L98.2 505.8L100.2 508.0L101.2 511.0L101.5 514.2L101.2 522.8L98.8 530.2L94.5 534.5L89.0 537.2L85.0 538.2L78.8 538.8L71.8 538.5L66.5 537.5L61.5 535.2L58.2 533.0L55.2 530.0L51.8 525.5L47.8 517.2L45.5 507.8L44.8 501.2L44.8 483.5L47.8 470.0L50.8 463.5L53.5 459.2L58.0 454.8L61.8 452.0L66.5 449.8L75.2 447.8L83.0 448.0L89.2 449.8L96.5 453.8L103.0 459.8L107.5 467.0L111.0 475.8L113.0 476.2L116.0 476.0L117.2 474.8L116.5 443.8L116.0 443.0L110.2 443.0L109.2 444.2L107.5 450.0L106.8 451.0L105.8 451.2L100.0 447.2L94.0 444.0L83.2 440.2L76.0 439.5L70.5 439.5L63.5 440.2L55.5 442.5L46.5 446.8L39.0 452.0ZM648.8 439.8L644.5 449.8L642.0 457.2L640.2 460.8L615.8 524.5L611.0 533.0L607.8 536.2L604.8 538.0L600.8 538.8L599.5 539.5L599.5 544.5L601.8 545.2L633.5 545.0L634.5 544.0L634.5 539.8L633.2 538.8L629.8 538.5L625.2 537.0L622.8 533.8L622.5 531.0L623.2 527.5L627.0 517.2L629.0 515.8L661.2 515.8L662.0 516.0L663.2 517.8L668.0 529.8L668.2 535.0L667.8 536.2L665.5 538.0L656.8 539.2L656.2 540.2L656.2 543.8L657.0 545.0L700.0 545.2L704.5 544.8L705.5 543.0L705.2 539.8L703.5 538.8L700.8 538.5L698.0 537.5L695.8 536.0L693.5 533.8L689.2 525.0L662.2 456.0L655.5 440.0L654.5 439.2ZM644.2 473.2L645.0 473.2L646.0 474.2L649.2 483.0L658.8 506.0L659.2 508.2L658.0 509.2L632.0 509.2L630.8 508.2L638.8 486.2ZM305.0 439.5L302.5 444.2L301.0 449.2L299.2 452.8L284.0 493.0L281.0 499.8L277.5 510.0L271.2 525.2L267.8 531.8L264.0 536.0L260.2 538.2L256.2 538.8L255.2 539.5L255.2 544.5L255.8 545.0L270.8 545.2L289.5 545.0L290.2 544.5L290.8 542.5L290.2 539.2L281.8 537.5L279.5 535.5L278.8 533.8L278.5 531.0L279.5 526.2L283.2 516.5L284.5 515.8L316.5 515.8L317.5 516.0L318.8 517.2L323.0 527.2L324.2 531.2L324.2 535.0L323.5 536.5L321.5 538.0L313.0 539.0L312.2 540.0L312.2 544.2L312.8 545.0L358.0 545.2L360.5 544.8L361.2 543.8L361.0 539.8L359.8 538.8L355.0 538.0L352.0 536.2L349.5 533.8L346.5 528.0L311.8 440.2L310.5 439.2ZM300.2 473.2L301.0 473.2L302.2 475.0L305.0 482.8L308.0 489.2L308.5 491.5L315.0 507.0L315.0 508.5L314.5 509.0L288.0 509.2L286.8 508.2L288.8 501.8L290.0 499.5L298.8 475.5Z"/></svg></a>
-<nav aria-label="Меню"><a href="#poslugy">Послуги</a><a href="#marshruty">Маршрути</a><a href="#yak">Як працюємо</a><a href="#kompaniya">Компанія</a><a href="#kontakty">Контакти</a></nav>
+<nav aria-label="Меню"><a href="#poslugy">Послуги</a><a href="#marshruty">Маршрути</a><a href="#yak">Як працюємо</a><a href="#komanda">Наша компанія</a><a href="#kontakty">Контакти</a></nav>
 <a class="tel" href="tel:+380979918877">+38 (097) 99 188 77</a>
+<div class="soc hd"><a href="viber://chat?number=%2B380979918877" aria-label="Viber" title="Viber"><i class="fa-brands fa-viber" aria-hidden="true"></i></a><a href="https://t.me/grandar_team" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram"><i class="fa-brands fa-telegram" aria-hidden="true"></i></a><a href="https://www.facebook.com/profile.php?id=61591193895158" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></a><a href="https://www.instagram.com/grandar.ltd" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a></div>
 </header>
 
 <main id="top">
@@ -57,7 +62,7 @@ ul{margin:0;padding:0;list-style:none}
 .cap h1{font-size:clamp(33px,4.3vw,58px);letter-spacing:-.03em}.cap h2{font-size:clamp(32px,4vw,52px)}
 .cap p{font-size:17.5px;line-height:1.55;max-width:40ch;margin-top:18px}.cap.first p{max-width:44ch}.cap{color:#fff}.cap p{color:#efe9dd}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
-.stage::after{content:"";position:absolute;inset:auto 0 0;height:120px;background:linear-gradient(#140f0800,#140f08a6 60%,#140f08d9);pointer-events:none}.stage::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#140f08e0,#140f08a8 24%,#140f083d 42%,#140f0800 56%),linear-gradient(#140f0859,#140f0800 18%)}.cap{z-index:2}.trk{z-index:1;position:absolute;left:max(16px,calc((100vw - 1240px)/2),4vw);right:max(16px,calc((100vw - 1240px)/2),4vw);bottom:14px;display:grid;grid-template-columns:22fr 21fr 17fr 20fr 20fr;color:#fff}
+.stage::after{content:"";position:absolute;inset:auto 0 0;height:120px;background:linear-gradient(#140f0800,#140f08a6 60%,#140f08d9);pointer-events:none}.stage::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#140f08e0,#140f08a8 24%,#140f083d 42%,#140f0800 56%),linear-gradient(#140f0859,#140f0800 18%)}.cap{z-index:2}.auto{position:absolute;z-index:3;right:max(16px,calc((100vw - 1240px)/2),4vw);bottom:86px;display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:10px 20px;border:1px solid #ffd77780;border-radius:999px;background:#17140fb8;color:#fff;font:500 15.5px "Golos Text",Inter,Arial,sans-serif;cursor:pointer;transition:background .2s,color .2s}.auto:hover,.auto[aria-pressed=true]{background:var(--sun);color:#1d1508}.auto path{fill:currentColor}.auto .ps,.auto[aria-pressed=true] .pl{display:none}.auto[aria-pressed=true] .ps{display:block}.calm .auto{display:none}.trk{z-index:1;position:absolute;left:max(16px,calc((100vw - 1240px)/2),4vw);right:max(16px,calc((100vw - 1240px)/2),4vw);bottom:14px;display:grid;grid-template-columns:22fr 21fr 17fr 20fr 20fr;color:#fff}
 .trk button{appearance:none;background:none;border:0;border-top:4px solid #ffffff45;color:inherit;font:600 16px "Golos Text",Inter,Arial,sans-serif;text-align:left;padding:8px 0 8px;min-height:44px;cursor:pointer;position:relative}
 .trk button::before{content:"";position:absolute;left:0;top:-4px;height:4px;width:100%;background:linear-gradient(90deg,#f0b340,#ffd980);transform:scaleX(var(--f,0));transform-origin:0 0}
 @media(max-width:700px){.stage::before{background:linear-gradient(#140f08e6,#140f08b8 30%,#140f0800 54%)}}
@@ -77,32 +82,28 @@ ul{margin:0;padding:0;list-style:none}
 <div class="cap"><h2>Проходимо <i>митницю</i></h2><p>Документи перевіряємо ще до відправлення. Оформлення триває 1–5 робочих днів.</p></div>
 <div class="cap"><h2>Їдемо <i>до вас</i></h2><p>Автотранспортом по Україні 1–5 днів, по Європі <span style="white-space:nowrap">3–10.</span> Великі партії відправляємо залізницею.</p></div>
 <div class="cap"><h2>Вантаж <i>на місці</i></h2><p>Наступним може бути ваш контейнер.</p><div class="acts"><a class="btn" href="#zayavka">Розрахувати перевезення</a></div></div>
+<button class="auto" id="auto" type="button" aria-pressed="false"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path class="pl" d="M1 0l13 8L1 16z"/><path class="ps" d="M1 0h4v16H1zM9 0h4v16H9z"/></svg><span>Дивитися шлях</span></button>
 <div class="trk" id="trk"><button type="button">Море</button><button type="button">Порт</button><button type="button">Митниця</button><button type="button">Дорога</button><button type="button">Склад</button></div>
 </div></section>
 
 
 <style>
-.srv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:36px}
-.srv article{grid-column:span 2;background:var(--mist);border-top:3px solid var(--gold)}.srv article:hover{background:#ffedc4}
-.srv article:nth-child(n+4){grid-column:span 3}
-.srv div{padding:30px 28px 34px;display:grid;gap:10px;align-content:start}
-.srv b{font-weight:500;display:block;color:#96600c}.srv li{padding:7px 0;border-top:1px solid #d3d7d5}
-
-
-.srv article{transition:transform .35s cubic-bezier(.2,.8,.2,1)}.srv article:hover{transform:translateY(-4px)}
+.pns{display:flex;gap:10px;margin-top:36px;height:560px}
+.pn{position:relative;flex:1 1 0;overflow:hidden;border-radius:2px;background:#17140f;color:#fff;transition:flex-grow .65s cubic-bezier(.2,.8,.2,1)}
+.pn.on{flex-grow:3.3}
+.pn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}.pn.on img{transform:scale(1.05)}
+.pn::after{content:"";position:absolute;inset:0;background:linear-gradient(#17140f00 30%,#17140fb3 62%,#17140ff2);pointer-events:none}
+.pn>div{position:absolute;z-index:1;left:0;bottom:0;padding:0 16px 24px;width:100%}.pn.on>div{padding-inline:28px}
+.pn h3 button{all:unset;cursor:pointer;display:block;width:100%;font-size:19px;line-height:1.2}.pn h3 button::before{content:"";position:absolute;inset:-560px 0 0}.pn h3 button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.pn.on h3 button{font-size:28px;color:#ffdf91}
+.more{display:none}.pn.on .more{display:block;width:min(440px,calc(100vw - 80px));margin-top:12px;animation:more .5s .12s both}@keyframes more{from{opacity:0;transform:translateY(14px)}}
+.more b{display:inline-block;margin:12px 0 2px;padding:5px 12px;background:var(--sun);color:#1d1508;font-weight:500;border-radius:2px}
+.more ul{margin-top:10px}.more li{padding:7px 0;border-top:1px solid #ffffff2e;color:#f0eadf}
 .btn{transition:transform .15s,background .2s}.btn:active{transform:scale(.97)}
-@supports(animation-timeline:view()){.srv article,.how article,.co dl div,.nw li,h2:not(.cap h2){animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 90%}}@keyframes rise{from{transform:translateY(46px)}to{transform:none}}
-@media(max-width:860px){.srv article,.srv article:nth-child(n+4){grid-column:span 3}.srv article:last-child{grid-column:span 6}}
-@media(max-width:600px){.srv article,.srv article:nth-child(n+4),.srv article:last-child{grid-column:span 6}}
+@supports(animation-timeline:view()){.how article,.co dl div,.nw li,h2:not(.cap h2){animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 90%}}@keyframes rise{from{transform:translateY(46px)}to{transform:none}}
+@media(max-width:900px){.pns{display:grid;height:auto;gap:14px}.pn,.pn.on{min-height:430px;display:flex;align-items:end}.pn>div{position:relative}.pn h3 button,.pn.on h3 button{font-size:26px;color:#ffdf91;pointer-events:none}.pn h3 button::before{display:none}.pn .more,.pn.on .more{display:block;width:auto;margin-top:8px;animation:none}.pn img{height:72%}.pn::after{background:linear-gradient(#17140f00 18%,#17140fd9 46%,#17140f 66%)}}
 </style>
-<section class="band" id="poslugy"><h2>Послуги</h2>
-<div class="srv">
-<article><div><h3>Морські перевезення</h3><p>Повні контейнери FCL і збірні вантажі LCL.</p><ul><li>Контейнери 20', 40' та 40' High Cube</li><li>Портове експедирування і контроль навантаження</li><li>Транзит через Гданськ і Констанцу</li></ul></div></article>
-<article><div><h3>Автоперевезення</h3><p>FTL і LTL. <b>Україна 1–5 днів, Європа 3–10 днів.</b></p><ul><li>Тент і цільнометал, 86–120 м³</li><li>Рефрижератори та контейнери</li><li>Негабарит і великовагові вантажі</li></ul></div></article>
-<article><div><h3>Залізничні перевезення</h3><p>Великі партії між Азією та Європою. <b>10–25 днів.</b></p><ul><li>Контейнерні поїзди</li><li>Повагонні відправлення</li><li>Накладні СМГС і CIM</li></ul></div></article>
-<article><div><h3>Митне оформлення</h3><p>Імпорт, експорт і транзит через брокерів. <b>1–5 робочих днів.</b></p><ul><li>Перевірка документів ще до відправлення вантажу</li><li>Класифікація за УКТ ЗЕД і розрахунок платежів</li><li>Сертифікати та дозволи</li></ul></div></article>
-<article><div><h3>Складська логістика</h3><p>Зберігання в портах і поза ними, зокрема склади в портах Болгарії.</p><ul><li>Митні ліцензійні склади та склади тимчасового зберігання</li><li>Консолідація і крос-докінг</li><li>Маркування та пакування</li></ul></div></article>
-</div></section>
+<section class="band" id="poslugy"><h2>Послуги</h2><div class="pns" id="pns"><article class="pn on"><img src="img/sea.jpg" alt="Судно з контейнерами на заході сонця" loading="lazy" width="900" height="850"><div><h3><button type="button" aria-expanded="true">Морські перевезення</button></h3><div class="more"><p>Повні контейнери FCL і збірні вантажі LCL.</p><ul><li>Контейнери 20', 40' та 40' High Cube</li><li>Портове експедирування і контроль навантаження</li><li>Транзит через Гданськ і Констанцу</li></ul></div></div></article><article class="pn"><img src="img/road.jpg" alt="Вантажівка з контейнером на трасі" loading="lazy" width="900" height="850"><div><h3><button type="button" aria-expanded="false">Авто&shy;перевезення</button></h3><div class="more"><p>FTL і LTL по Україні та Європі.</p><b>Україна 1–5 днів, Європа 3–10 днів</b><ul><li>Тент і цільнометал, 86–120 м³</li><li>Рефрижератори та контейнеровози</li><li>Негабарит і великовагові вантажі</li></ul></div></div></article><article class="pn"><img src="img/rail.jpg" alt="Контейнери в порту" loading="lazy" width="900" height="850"><div><h3><button type="button" aria-expanded="false">Залізничні перевезення</button></h3><div class="more"><p>Великі партії між Азією та Європою.</p><b>10–25 днів</b><ul><li>Контейнерні поїзди</li><li>Повагонні відправлення</li><li>Накладні СМГС і CIM</li></ul></div></div></article><article class="pn"><img src="img/customs.jpg" alt="Вантажівка на пункті пропуску" loading="lazy" width="900" height="850"><div><h3><button type="button" aria-expanded="false">Митне оформлення</button></h3><div class="more"><p>Імпорт, експорт і транзит через брокерів.</p><b>1–5 робочих днів</b><ul><li>Перевірка документів до відправлення</li><li>Класифікація за УКТ ЗЕД і розрахунок платежів</li><li>Сертифікати та дозволи</li></ul></div></div></article><article class="pn"><img src="img/warehouse.jpg" alt="Вантажівка біля складу" loading="lazy" width="900" height="850"><div><h3><button type="button" aria-expanded="false">Складська логістика</button></h3><div class="more"><p>Зберігання в портах і поза ними, зокрема в Болгарії.</p><ul><li>Митні склади та склади тимчасового зберігання</li><li>Консолідація і крос-докінг</li><li>Маркування та пакування</li></ul></div></div></article></div></section>
 
 <style>
 .rt{background:var(--deep);color:#fff}
@@ -163,6 +164,23 @@ ul{margin:0;padding:0;list-style:none}
 <div><dt>FIATA</dt><dd>член міжнародної федерації експедиторських асоціацій</dd></div>
 <div><dt>АМЕУ</dt><dd>акредитована компанія</dd></div>
 <div><dt>Страхування</dt><dd>вантажу та контейнерів, зокрема від воєнних ризиків</dd></div></dl></section>
+<style>
+.org{background:var(--deep);color:#fff}.org .in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 40px}.org .in p{max-width:46ch;color:#d9d2c3}
+.tree{--l:#e9b44c;margin-top:44px;display:grid;justify-items:center}
+.nd{position:relative;width:min(360px,100%);padding:20px 24px;text-align:center;background:#241f17;border:1px solid #4d4231;border-radius:2px}
+.nd strong{display:block;font:400 22px/1.2 Geologica,"Inter Display",Inter,Arial,sans-serif;letter-spacing:-.015em}.nd span{display:block;margin-top:6px;font-size:15.5px;line-height:1.45;color:#d9d2c3}
+.nd.fnd{background:var(--sun);border:0;color:#1d1508}.nd.fnd span{color:#3a2a0c}
+.stem{width:2px;height:40px;background:var(--l)}
+.dep{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;margin:0;padding:0;list-style:none}
+.dep li{position:relative;padding:34px 9px 0;display:grid}.dep .nd{width:100%;transition:border-color .2s,transform .3s}.dep .nd:hover{border-color:var(--l);transform:translateY(4px)}
+.dep li::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:var(--l)}.dep li:first-child::before{left:50%}.dep li:last-child::before{right:50%}
+.dep li::after{content:"";position:absolute;top:0;left:calc(50% - 1px);width:2px;height:34px;background:var(--l)}
+.tree.go .stem{animation:grow .5s both;transform-origin:top}.tree.go .dep li::before{animation:wide .6s .35s both}.tree.go .dep li::after{animation:grow .4s .7s both;transform-origin:top}@keyframes grow{from{transform:scaleY(0)}}@keyframes wide{from{transform:scaleX(0)}}
+@media(max-width:860px){.tree{justify-items:start}.nd{text-align:left}.nd.fnd,.nd.mid{width:100%}.stem{margin-left:24px;height:26px}.dep{grid-template-columns:minmax(0,1fr);padding-left:24px}.dep li{padding:10px 0 10px 28px}.dep li::before,.dep li:first-child::before{left:0;right:auto;top:0;bottom:0;width:2px;height:auto}.dep li:last-child::before{bottom:50%;right:auto}.dep li::after{left:0;top:50%;width:28px;height:2px}.tree.go .dep li::before,.tree.go .dep li::after{animation:none}}
+</style>
+<section class="band org" id="komanda"><div class="in"><h2>Наша компанія</h2><p>Один вантаж ведуть кілька відділів, а клієнт спілкується з одним менеджером.</p></div>
+<div class="tree"><div class="nd fnd"><strong>Засновники</strong><span>23+ роки досвіду в портах і логістиці</span></div><i class="stem"></i><div class="nd mid"><strong>Керівництво</strong><span>Координує відділи та умови співпраці</span></div><i class="stem"></i>
+<ul class="dep"><li><div class="nd"><strong>Автовідділ</strong><span>Підбирає машини, веде рейси FTL і LTL по Україні та Європі</span></div></li><li><div class="nd"><strong>Контейнерний відділ</strong><span>Букує місця на суднах, працює з лініями, портами й терміналами</span></div></li><li><div class="nd"><strong>Логісти</strong><span>Рахують маршрут і вартість, тримають зв'язок із клієнтом</span></div></li><li><div class="nd"><strong>Митні брокери</strong><span>Готують декларації, коди УКТ ЗЕД, сертифікати та дозволи</span></div></li></ul></div></section>
 
 <style>
 .rq{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px 56px;align-items:start}
@@ -205,14 +223,14 @@ ul{margin:0;padding:0;list-style:none}
 
 <style>
 footer{background:var(--deep);color:#fff}footer .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 48px;margin-top:32px}
-footer p,footer li{margin-top:8px}footer a{display:inline-block;padding:5px 0;text-underline-offset:4px}
+footer p,footer li{margin-top:8px}.soc.ft{margin-top:16px}.soc.ft a{padding:0;width:50px;height:50px;font-size:23px;display:grid}footer a{display:inline-block;padding:5px 0;text-underline-offset:4px}
 footer .b{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:40px;padding-top:20px;border-top:1px solid #4d4536;font-size:15px;align-items:center}
 @media(max-width:760px){footer .g{grid-template-columns:minmax(0,1fr)}}
 </style>
 <footer class="band" id="kontakty"><h2>Контакти</h2><div class="g">
 <div><h3>Одеса</h3><p>вул. Ланжеронівська, 3А</p><p><a href="tel:+380979918877">+38 (097) 99 188 77</a></p></div>
 <div><h3>Софія</h3><p>р-н Красно село, ж.к. Борово, вул. Грамада, 18, кв. 24</p><p><a href="tel:+359875357006">+359 875 357 006</a></p></div>
-<div><h3>Написати</h3><ul><li><a href="mailto:info@grandar.com">info@grandar.com</a></li><li><a href="https://t.me/grandar_team" target="_blank" rel="noopener">Telegram</a></li><li><a href="https://www.instagram.com/grandar.ltd" target="_blank" rel="noopener">Instagram</a></li><li><a href="https://www.facebook.com/profile.php?id=61591193895158" target="_blank" rel="noopener">Facebook</a></li></ul></div></div>
+<div><h3>Написати</h3><ul><li><a href="mailto:info@grandar.com">info@grandar.com</a></li></ul><div class="soc ft"><a href="viber://chat?number=%2B380979918877" aria-label="Viber" title="Viber"><i class="fa-brands fa-viber" aria-hidden="true"></i></a><a href="https://t.me/grandar_team" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram"><i class="fa-brands fa-telegram" aria-hidden="true"></i></a><a href="https://www.facebook.com/profile.php?id=61591193895158" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></a><a href="https://www.instagram.com/grandar.ltd" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a></div></div></div>
 <div class="b"><span>© 2026 Grandar</span><span>Пн–Пт, 9:00–18:00</span><a href="https://grandarltd.com/polityka-konfidentsiynosti" target="_blank" rel="noopener">Політика конфіденційності</a><a href="https://grandarltd.com/umovy-vykorystannya" target="_blank" rel="noopener">Умови використання</a></div></footer>
 
 <script>
@@ -263,8 +281,15 @@ const tick=ms=>{if(!seen){run=false;return}const dt=Math.min(.05,(ms-last)/1000)
 const start=()=>{if(!run&&!still){run=true;last=performance.now();requestAnimationFrame(tick)}};
 fit();cur=still?0:goal();show(cur);load(FILMS[0]).then(()=>{if(!still)loadRest()});
 const ro=new ResizeObserver(()=>{fit();show(cur)});ro.observe(stage);const io=new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen)start()});io.observe(stage);start();
-$('play').addEventListener('click',()=>{try{localStorage.setItem('grandar-motion','1')}catch{}document.documentElement.classList.remove('calm');still=false;fit();cur=goal();start();loadRest()});
-const io2=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('go',e.isIntersecting)),{threshold:.2});document.querySelectorAll('.srv article,.line').forEach(e=>io2.observe(e));
+// plays the whole route by itself; any scroll, touch or key hands control back
+const au=$('auto');let auto=false,pos=0,at=0;const stop=()=>{auto=false;au.setAttribute('aria-pressed','false');au.lastElementChild.textContent='Дивитися шлях'};
+const step=ms=>{if(!auto)return;pos+=span()/34000*Math.min(50,ms-at);at=ms;const top=scrollY+story.getBoundingClientRect().top-off(),end=top+span();scrollTo({top:Math.min(end,top+pos),behavior:'instant'});pos>=span()?stop():requestAnimationFrame(step)};
+const play=()=>{auto=true;pos=goal()>.97?0:goal()*span();at=performance.now();au.setAttribute('aria-pressed','true');au.lastElementChild.textContent='Пауза';requestAnimationFrame(step)};
+au.addEventListener('click',()=>auto?stop():play());for(const e of['wheel','touchmove','keydown'])addEventListener(e,x=>{if(auto&&!au.contains(x.target))stop()},{passive:true});trk.forEach(b=>b.addEventListener('click',stop));
+// service panels
+const pns=[...$('pns').children],open=x=>pns.forEach(p=>{p.classList.toggle('on',p===x);p.querySelector('button').setAttribute('aria-expanded',p===x)});pns.forEach(p=>{p.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')open(p)});p.querySelector('button').addEventListener('click',()=>open(p));p.querySelector('button').addEventListener('focus',()=>open(p))});
+$('play').addEventListener('click',()=>{try{localStorage.setItem('grandar-motion','1')}catch{}document.documentElement.classList.remove('calm');still=false;fit();cur=goal();start();loadRest();play()});
+const io2=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('go',e.isIntersecting)),{threshold:.2});document.querySelectorAll('.line,.tree').forEach(e=>io2.observe(e));
 }
 </script>
 </body></html>
