@@ -13,7 +13,7 @@
    COLOUR petrol night, container gold, golden-hour port; frosted glass panels
    TYPE Geologica 500 sentence case + Golos Text */
 :root{color-scheme:dark;--gold:#e2ae4b;--sun:linear-gradient(100deg,#ffdf91,#f0b340 55%,#dd8f26);--ink:#10242a;--deep:#08222a;--txt:#f3efe4;--mut:#b9cbcc;--g:max(20px,calc((100vw - 1360px)/2),3.4vw)}
-*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:84px}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:0}
 body{margin:0;background:var(--deep);color:var(--txt);font:17px/1.5 "Golos Text",Inter,Arial,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Geologica,"Inter Display",Inter,Arial,sans-serif;margin:0;font-weight:500;letter-spacing:-.03em;line-height:1.06;text-wrap:balance}
 h2{font-size:clamp(32px,4.2vw,64px)}h2 i,h1 i{font-style:normal;color:#f2c469;display:block}h3{font-size:23px;letter-spacing:-.02em;line-height:1.15}
@@ -53,7 +53,7 @@ p{margin:0}ul,ol{margin:0;padding:0;list-style:none}a{color:inherit}
 #play{display:none}.calm #play{display:inline-flex}
 .say{left:var(--g);right:var(--g);bottom:clamp(40px,11vh,110px);opacity:0;visibility:hidden}.say h2{max-width:12em}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,270px));gap:14px;margin-top:34px}.nums div{padding:20px 22px}.nums b{display:block;font:500 clamp(30px,3vw,44px)/1 Geologica,"Inter Display",Inter,Arial,sans-serif;letter-spacing:-.035em;color:#ffdc94}.nums span{display:block;margin-top:10px;font-size:15.5px;line-height:1.4;color:#e6ecea}
-.calm #hero .st{height:auto}.calm .say{position:relative;left:0;right:0;bottom:0;margin:calc(100svh + 50px) var(--g) 70px;opacity:1;visibility:visible}
+.calm #hero .st{height:auto}.calm .ht{bottom:auto;top:calc(100svh - 60px);transform:translateY(-100%)}.calm .say{position:relative;left:0;right:0;bottom:0;margin:calc(100svh + 50px) var(--g) 70px;opacity:1;visibility:visible}
 @media(max-width:700px){.ht,.say{bottom:34px}.ht p{margin:14px 0 18px;font-size:17px}.nums{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:22px}.nums div{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;padding:14px 18px}.nums b{font-size:28px}.nums span{margin:0}}
 </style>
 <main>
@@ -110,7 +110,7 @@ p{margin:0}ul,ol{margin:0;padding:0;list-style:none}a{color:inherit}
 <div class="sp gl"><h3>Планування</h3><p>Ви надсилаєте запит. Ми рахуємо маршрут і вартість.</p></div><div class="sp gl"><h3>Організація</h3><p>Букуємо місця, забираємо вантаж, страхуємо, готуємо документи.</p></div><div class="sp gl"><h3>Митниця</h3><p>Декларування, платежі, сертифікація.</p></div><div class="sp gl"><h3>Контроль</h3><p>Стежимо за вантажем до вашого складу.</p></div></section>
 
 <style>
-#komanda{position:relative;overflow:hidden;padding:clamp(56px,9vh,100px) 0 clamp(60px,10vh,110px);background:radial-gradient(50vw 420px at 20% 60%,#1f6a6ca6,#0000),radial-gradient(46vw 420px at 84% 50%,#b9772a80,#0000),var(--deep)}
+#komanda{position:relative;overflow:hidden;padding:clamp(94px,13vh,130px) 0 clamp(50px,9vh,90px);background:radial-gradient(50vw 420px at 20% 60%,#1f6a6ca6,#0000),radial-gradient(46vw 420px at 84% 50%,#b9772a80,#0000),var(--deep)}
 .kh{position:relative;display:flex;align-items:end;gap:24px;padding:0 var(--g)}.kh h2{margin-right:auto}.ar{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%;color:#fff;cursor:pointer;transition:background .2s,opacity .2s}.ar:hover{background:var(--gold)}.ar:disabled{opacity:.35;cursor:default}.kh div{display:flex;gap:10px}
 .tabs{position:relative;display:flex;gap:34px;margin:28px 0 0;padding:0 var(--g);overflow-x:auto;scrollbar-width:none}.tabs::before{content:"";position:absolute;left:var(--g);width:calc(100% - var(--g));bottom:7px;border-top:2px dashed #ffffff4d}.tabs button{position:relative;flex:none;padding:8px 0 28px;border:0;background:none;color:var(--mut);font:500 16.5px "Golos Text",Inter,Arial,sans-serif;cursor:pointer;transition:color .2s}.tabs button::after{content:"";position:absolute;left:0;bottom:0;width:12px;height:12px;border-radius:50%;background:var(--deep);border:2px solid #ffffff8c;transition:.3s}.tabs button:hover{color:#fff}.tabs [aria-current=true]{color:#ffdc94}.tabs [aria-current=true]::after{background:#f2c469;border-color:#fff3d2;box-shadow:0 0 0 6px #e2ae4b40}
 .deps{position:relative;display:flex;gap:18px;margin-top:22px;padding:4px var(--g) 24px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--g);scrollbar-width:none;overscroll-behavior-x:contain}.deps::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
@@ -126,7 +126,7 @@ p{margin:0}ul,ol{margin:0;padding:0;list-style:none}a{color:inherit}
 
 
 <style>
-.rq{position:relative;color:var(--ink);background:radial-gradient(38vw 420px at 78% 40%,#fff6d8,#fff6d800),linear-gradient(160deg,#f8dfa6,#efb04f 60%,#dd8a33);padding:clamp(56px,11vh,120px) var(--g);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px 70px;align-items:center}.rq h2 i{color:#7a3f0e}
+.rq{position:relative;color:var(--ink);background:radial-gradient(38vw 420px at 78% 40%,#fff6d8,#fff6d800),linear-gradient(160deg,#f8dfa6,#efb04f 60%,#dd8a33);padding:clamp(100px,14vh,140px) var(--g) clamp(60px,12vh,120px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px 70px;align-items:center}.rq h2 i{color:#7a3f0e}
 .rq form{display:grid;grid-template-columns:1fr 1fr;gap:22px 20px;padding:34px;background:linear-gradient(140deg,#ffffffa6,#ffffff4d);border-color:#ffffffb3}.rq label{display:grid;gap:4px;font-size:15px;color:#4c3a1d}.rq .w{grid-column:1/-1}.rq .btn:not(.alt){background:var(--ink);color:#ffdc94}
 .rq input{width:100%;min-height:50px;padding:8px 0;border:0;border-bottom:2px dashed #7a3f0e;border-radius:0;background:none;color:var(--ink);font:400 19px "Golos Text",Inter,Arial,sans-serif}.rq input:focus{outline:0;border-bottom-style:solid}.rq [aria-invalid=true]{border-color:#b3261e}
 #msg{min-height:1.5em}.rq .l p{margin-top:20px;max-width:36ch}
