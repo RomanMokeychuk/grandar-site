@@ -257,7 +257,7 @@ function port(p){const m=W<=900,S1=m?W*1.04/1680:Math.min(W*.6/1680,H*.46/400),S
 
  const a=seg(p,0,.05)*(1-seg(p,.25,.31));$('port1').style.opacity=a;$('srv').style.opacity=ez(seg(p,.34,.42));
  const lx=m&&!calm?mix(0,-(LW-W),seg(p,.46,.9)):0,fr=x+1600*S;if(!calm)lane.style.transform=`translateX(${lx}px)`;lane.style.setProperty('--pole',Math.max(0,gy-LB)+'px');
- lis.forEach((e,i)=>{const o=ez(seg(p,.34+i*.015,.42+i*.015));e.style.opacity=o;e.classList.toggle('lit',calm||p>.4+i*.012&&(m?LX[i]+lx<W*.62:i===0||fr>LX[i]))})}
+ lis.forEach((e,i)=>{const o=ez(seg(p,.34+i*.015,.42+i*.015));e.style.opacity=o;e.classList.toggle('lit',calm||p>.4+i*.012&&(m?LX[i]+lx<W*.74:i===0||fr>LX[i]))})}
 // ---------- road from above
 const rp=$('rp'),rr=['rp','re','rd1'].map($),sps=[...document.querySelectorAll('.sp')];let len=0,TL=1,ND=[];
 let YS=[],GT=[];
