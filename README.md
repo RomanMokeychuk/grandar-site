@@ -10,7 +10,7 @@
 Ролик має бути 16:9, без звуку, з частими ключовими кадрами, інакше скрол смикатиметься:
 
 ```
-ffmpeg -i new.mp4 -an -c:v libx264 -crf 27 -g 8 -bf 0 -pix_fmt yuv420p -movflags +faststart films/road.mp4
+ffmpeg -i new.mp4 -an -c:v libx264 -crf 26 -g 4 -keyint_min 4 -sc_threshold 0 -bf 0 -refs 1 -pix_fmt yuv420p -movflags +faststart films/road.mp4
 ffmpeg -i films/road.mp4 -frames:v 1 -q:v 4 films/road.jpg
 ```
 
