@@ -225,7 +225,8 @@ function ocean(p0,t){const p=p0,port=W<800,q=io(seg(p,0,.34)),big=port?W/300*1.0
  if(sv>=1)$('dusk').style.opacity=0;if(von){const a=seg(p,.6,1),sw=sds.clientWidth||W,e=1-(1-a)**1.8,x=mix(-sw*.62,port?W-sw*1.02:W*.5-sw*.56,e);sds.style.transform=`translate(${x}px,${Math.sin(t*1.1)*3}px) rotate(${Math.sin(t*.8)*.25}deg)`;skp.style.transform=`translateX(${mix(W*1.05,W*(port?.2:.52),e)}px)`;$('scap').style.opacity=seg(a,.12,.28)}
  if(sv<1){$('ship').style.transform=`translate(${150+X-W/2}px,0) translate(${-150*z}px,${cy-850*z}px) scale(${z/2})`;$('dusk').style.opacity=calm?.6:.45*(1-sv);
  if(U){const d=wc.width/W;gl.viewport(0,0,wc.width,wc.height);gl.uniform2f(U.R,wc.width,wc.height);gl.uniform2f(U.S,X*d,(H-cy)*d);gl.uniform1f(U.t,t);gl.uniform1f(U.z,z*d);gl.uniform1f(U.k,0);gl.uniform1f(U.f,t*.22+p*9);gl.drawArrays(gl.TRIANGLES,0,3)}
- sws.forEach((e,i)=>{const a=ez(seg(p,.22+i*.035,.28+i*.035))*(1-seg(p,.56,.6));e.style.opacity=a;e.style.transform=`translateY(${(1-a)*40}px)`})}}
+}
+ sws.forEach((e,i)=>{const a=ez(seg(p,.22+i*.035,.28+i*.035))*(1-seg(p,.56,.6));e.style.opacity=a;e.style.transform=`translateY(${(1-a)*40}px)`})}
 // ---------- flight through clouds
 const cc=$('cl'),c2=calm?null:cc.getContext('webgl',{premultipliedAlpha:true,antialias:false});let V=null,cs=false;
 if(c2){const g=c2,sh=(k,x)=>{const h=g.createShader(k);g.shaderSource(h,x);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));return h};try{const p=g.createProgram();g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));g.attachShader(p,sh(g.FRAGMENT_SHADER,`precision highp float;uniform vec2 R;uniform float v,t;
