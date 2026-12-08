@@ -1,22 +1,15 @@
 # grandar-site
 
-Новий сайт GRANDAR. Одна сторінка без збірки й бібліотек.
+Сайт GRANDAR. Сторінки без збірки.
 
-- `index.html` — розмітка, стилі та скрипти
-- `img/` — фото для блоку послуг
-- `films/` — п'ять роликів, які перемотує скрол (`sea`, `port`, `customs`, `road`, `warehouse`), і перший кадр кожного у `.jpg`
+- `index.html` — основна версія: глобус, судно, тягач і дорога, все рухається від скролу, без відео
+- `video.html` — попередня версія з роликами, використовує `films/` та `img/`
 
-## Як замінити ролик
-
-Ролик має бути 16:9, без звуку, з частими ключовими кадрами, інакше скрол смикатиметься:
-
-```
-ffmpeg -i new.mp4 -an -c:v libx264 -crf 26 -g 4 -keyint_min 4 -sc_threshold 0 -bf 0 -refs 1 -pix_fmt yuv420p -movflags +faststart films/road.mp4
-ffmpeg -i films/road.mp4 -frames:v 1 -q:v 4 films/road.jpg
-```
+Карту світу для глобуса сторінка завантажує з `world-atlas` (Natural Earth, відкриті дані).
 
 ## Перед запуском на grandarltd.com
 
-- прибрати `<meta name="robots" content="noindex">` з `index.html`
-- перевірити email у контактах
+- прибрати `<meta name="robots" content="noindex">`
+- перевірити email і Viber у контактах
 - підключити відправку заявок
+- додати фото та імена команди
