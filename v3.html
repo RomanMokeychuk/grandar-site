@@ -308,7 +308,7 @@ if(!gl){cv.remove();return}
 document.getElementById('hero').classList.add('gl');
 const root=document.documentElement,calm=()=>root.classList.contains('calm');
 const H=s=>{s=s.replace('#','');return[parseInt(s.slice(0,2),16)/255,parseInt(s.slice(2,4),16)/255,parseInt(s.slice(4,6),16)/255]};
-const C={gold:H('#c8962f'),gold2:H('#a8792a'),gr:H('#3b4245'),gr2:H('#5a6265'),dk:H('#24292b'),wh:H('#f1f2ef'),wh2:H('#e2e4e1'),lg:H('#c9cdcb'),asp:H('#b9bdbc'),road:H('#9ea4a5'),gnd:H('#e8e9e5'),
+const C={gold:H('#c8962f'),gold2:H('#a8792a'),gr:H('#3b4245'),gr2:H('#5a6265'),dk:H('#24292b'),wh:H('#f1f2ef'),wh2:H('#e2e4e1'),lg:H('#c9cdcb'),asp:H('#b9bdbc'),road:H('#9ea4a5'),gnd:H('#ecebe7'),
  water:H('#b6c5cb'),tree:H('#3e9f8a'),tree2:H('#2f8c78'),trunk:H('#8a7a66'),bal:H('#b3aaa0'),rail:H('#6c7275'),glass:H('#2e3a40'),red:H('#a8573e'),blu:H('#5f7a8c'),grn:H('#6f8a6a'),yel:H('#d7a43a')};
 const BOXC=[C.gold,C.gold,C.gold,C.gr,C.gr,C.gr2,C.wh,C.wh2,C.blu,C.red,C.grn,C.lg];
 // tractor cab colours: each truck gets its own (TA 0 = keep the model's white)
@@ -337,7 +337,7 @@ class G{constructor(){this.a=[]}
  flat(x0,z0,x1,z1,y,c){this.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],[0,1,0],c)}
 }
 // shadows: flat parallelograms swept away from the sun
-const SUN=[.55,1,.38],SX=-SUN[0]/SUN[1],SZ=-SUN[2]/SUN[1];
+const SUN=[-.42,.72,.62],SX=-SUN[0]/SUN[1],SZ=-SUN[2]/SUN[1];
 function shadowBox(s,x,z,w,d,h,y=.05){const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2,ox=SX*h,oz=SZ*h,n=[0,1,0],c=[0,0,0];
  const P=(a,b)=>[a,y,b];
  s.quad(P(x0,z0),P(x0+ox,z0+oz),P(x1+ox,z0+oz),P(x1,z0),n,c);
@@ -354,7 +354,7 @@ W.flat(-900,-700,900,700,0,C.gnd);
 W.flat(-900,-700,-175,-58,-.6,C.water);
 W.box(-537.5,-2,-50,725,2.02,16,C.lg);                                   // quay wall + apron
 W.flat(-900,-42,-175,8,.02,C.asp);W.flat(-190,-36,-70,8,.02,C.asp);        // port & rail yards
-W.flat(-42,-34,44,10,.02,C.asp);W.flat(95,-26,170,26,.02,C.asp);W.flat(195,-36,352,8,.02,H('#aeb3b3'));
+W.flat(-42,-34,44,10,.02,C.asp);W.flat(95,-26,170,26,.02,C.asp);W.flat(195,-36,352,8,.02,H('#c9cac6'));
 W.flat(-900,32,900,45,.03,C.road);                                        // highway
 for(let x=-900;x<900;x+=9)W.flat(x,38.35,x+4.5,38.65,.05,C.wh);
 W.flat(-900,32.2,900,32.45,.05,C.wh);W.flat(-900,44.55,900,44.8,.05,C.wh);
@@ -406,20 +406,24 @@ const cParked=[{x:CX-20,z:-12,k:'tent',r:0},{x:CX-6,z:-12,k:'cont',r:0},{x:CX+8,
 // --- warehouse with docks and a forklift area
 const Wg=new G(),Ws=new G();(function(){const x0=WX-50,x1=WX+50;Wg.flat(x0,-42,x1,-10,.035,H('#d5d8d6'));for(const[x,z,w,d]of[[WX,-10.2,100,.4],[WX,-41.8,100,.4],[x0+.2,-26,.4,32],[x1-.2,-26,.4,32]])Wg.box(x,0,z,w,12,d,C.wh2,C.wh2);shadowBox(Ws,WX,-26,100,32,12);
  for(let r=0;r<5;r++){const z=-37+r*5.4;for(let x=x0+6;x<x1-6;x+=3){for(const s of[-.6,.6])Wg.box(x,0,z+s,.12,7,.12,C.gold2);}Wg.box((x0+x1)/2,0,z,x1-x0-12,.06,1.3,C.gr2);for(let k=0;k<3;k++){Wg.box((x0+x1)/2,2.3*k+1.9,z,x1-x0-12,.1,1.3,C.gr2);for(let x=x0+6.6;x<x1-6.6;x+=1.05)if(rnd()<.75){const hh=.6+rnd()*.8;Wg.box(x,2.3*k+(k?2:0)+.05,z,.9,hh,1,pick([H('#c9a06a'),H('#b98d58'),H('#d8b98a'),C.wh2]))}}}
-Wg.box(WX-8,5.4,-9.96,62,6.6,.12,C.gold);
+Wg.box(WX-7,4.9,-9.96,86,7.4,.14,H('#b98a2e'));for(let x=x0+1.5;x<x1-14;x+=2.4)Wg.box(x,4.9,-9.88,.04,7.4,.03,H('#a87c27'));
  // dock doors with rubber shelters, levellers and bumpers
- const SH=H('#2a2f31'),PAN=H('#d9dcda');
- for(let x=x0+5;x<x1-4;x+=6.2){Wg.box(x,1.2,-9.9,3.0,3.3,.1,C.gr2);for(let k=1;k<6;k++)Wg.box(x,1.2+k*.55,-9.84,3.0,.03,.02,C.gr);
+ const SH=H('#2b3033'),PAN=H('#dcdedc');
+ for(let x=x0+5;x<x1-15;x+=6.2){Wg.box(x,1.2,-9.9,3.0,3.3,.1,H('#3c4246'));for(let k=1;k<6;k++)Wg.box(x,1.2+k*.55,-9.84,3.0,.03,.02,C.gr);
   Wg.box(x,4.5,-9.55,3.9,.45,.7,SH);for(const s of[-1,1]){Wg.box(x+s*1.75,1.2,-9.55,.4,3.3,.7,SH);Wg.box(x+s*1.2,.7,-9.75,.3,.35,.25,H('#1d2224'))}
   Wg.box(x,0,-9,3.6,1.2,1.8,C.lg);Wg.box(x,1.18,-8.6,2.4,.04,.8,C.gr2)}
  Wg.box(WX,5.1,-8.8,100,.25,2.6,C.wh);
  // wall panels, roof parapet
- for(let x=x0+2;x<x1;x+=2.5){if(x>WX-39&&x<WX+23)continue;Wg.box(x,5.4,-9.97,.05,6.4,.04,PAN)}
+ 
  for(let z=-40;z<-11;z+=2.5)Wg.box(x0-.02,0,z,.04,12,.05,PAN);
- for(const[x,z,w,d]of[[WX,-10.1,100.4,.5],[WX,-41.9,100.4,.5],[x0,-26,.5,32.4],[x1,-26,.5,32.4]])Wg.box(x,12,z,w,.5,d,C.wh,C.wh);
+ for(const[x,z,w,d]of[[WX,-10.1,100.4,.5],[WX,-41.9,100.4,.5],[x0,-26,.5,32.4],[x1,-26,.5,32.4]])Wg.box(x,12,z,w,.5,d,H('#eceeec'),H('#eceeec'));
  // office end facing the camera: glass rows and a gold entrance portal
- for(let r=0;r<3;r++)for(let z=-38;z<-12;z+=3.2)Wg.box(x1+.02,2.4+r*3.2,z,.05,1.7,2.2,C.glass);
- Wg.box(x1+1.4,0,-14,2.8,4.4,4.6,C.gold,C.gold);Wg.box(x1+2.81,0,-14,.04,3,2,C.glass);Wg.box(x1+1.4,4.4,-14,3,.2,4.8,C.gold2);shadowBox(Ws,x1+1.4,-14,2.8,4.6,4.4);
+ // office block: taller, white tiles, warm lit windows (like the Emons office end)
+ const OF=H('#f2f2ef'),TL=H('#dcdedb'),WIN=H('#f1d396'),FR=H('#2f3538'),ox0=x1-14;Wg.box(x1-7,0,-26,14,15.5,32.4,OF,H('#e3e4e1'));Wg.box(x1-7,15.5,-26,14.4,.5,32.8,H('#eceeec'));Wg.box(x1-7,16,-30,6,1.2,4,H('#c9cdcc'));
+ for(let y=1.25;y<15.5;y+=1.25){Wg.box(x1+.01,y,-26,.02,.03,32.3,TL);Wg.box(x1-7,y,-9.79,13.9,.03,.02,TL)}for(let z=-41.6;z<-10;z+=1.5)Wg.box(x1+.01,0,z,.02,15.5,.03,TL);for(let x=ox0+.7;x<x1;x+=1.5)Wg.box(x,0,-9.79,.03,15.5,.02,TL);
+ for(let y of[2.4,5.6,8.8,12])for(let z=-39.5;z<-17;z+=3.1){Wg.box(x1+.03,y-.1,z,.04,2.1,2.2,FR);Wg.box(x1+.06,y,z,.04,1.9,2,WIN)}
+ for(let y of[5.6,8.8,12])for(let x=ox0+2;x<x1-1;x+=3.1){Wg.box(x,y-.1,-9.78,2.2,2.1,.04,FR);Wg.box(x,y,-9.75,2,1.9,.04,WIN)}
+ Wg.box(x1+1.4,0,-14,2.8,4.4,4.6,H('#c08f2f'),H('#c08f2f'));Wg.box(x1+2.81,0,-14,.04,3,2,C.glass);Wg.box(x1+1.4,4.4,-14,3,.2,4.8,C.gold2);shadowBox(Ws,x1+1.4,-14,2.8,4.6,4.4);
  for(const s of[-1,1])Wg.box(x1+4,0,-14+s*3.4,.6,.5,.6,C.lg);
  office(x0-14,-30+WZ,12,12,9)})();
 const DOOR=i=>WX-45+6.2*i,wParked=[0,2,6,10,11].map((d,i)=>({x:DOOR(d),z:-25.8,k:i%3===1?'ref':'tent'}));wParked[2].k='jumbo';wParked[4].k='jumbo';wParked[0].k='tent';wParked[1].k='ref';wParked[3].k='tentk';wParked.forEach((p,i)=>p.cab=[CABS[0],CABS[4],CABS[1],CABS[3],CABS[2]][i]);
@@ -524,21 +528,45 @@ const TRAINS=new G();shadowBox(TRAINS,0,0,15,3,4,.07);
 const TT=new G();(function(g){g.box(2.2,.9,0,1.8,1.9,2.2,C.gold);g.box(3.12,1.8,0,.05,.8,1.9,C.glass);g.box(-1,1,0,6.5,.35,2.3,C.dk);wheels(g,[2.4,-.4,-2.2],.95)})(TT);
 
 // ---------- GL plumbing
-const VS=`attribute vec3 p,n,c;uniform mat4 VP,M;varying vec3 vn,vc,vw;void main(){vec4 w=M*vec4(p,1.);vw=w.xyz;vn=mat3(M)*n;vc=c;gl_Position=VP*w;}`;
-const FS=`precision mediump float;varying vec3 vn,vc,vw;uniform vec3 E,L,BG;uniform float SH;void main(){
+// lighting: cool sky + warm sun; real sun shadows from a shadow map (PCF), soft contact darkening on walls
+const SHGLSL=`uniform sampler2D SM;uniform float SHON;varying vec4 vs;float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
+float lit(float ndl){if(SHON<.5)return 1.;vec3 q=vs.xyz/vs.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float b=.0016+.0025*(1.-ndl),r=0.,t=1./SHON;
+ for(int i=-1;i<=1;i++)for(int k=-1;k<=1;k++)r+=q.z-b>unp(texture2D(SM,q.xy+vec2(float(i),float(k))*t*1.3))?0.:1.;return r/9.;}`;
+const VS=`attribute vec3 p,n,c;uniform mat4 VP,M,SV;varying vec3 vn,vc,vw;varying vec4 vs;void main(){vec4 w=M*vec4(p,1.);vw=w.xyz;vs=SV*w;vn=mat3(M)*n;vc=c;gl_Position=VP*w;}`;
+const FS=`precision highp float;varying vec3 vn,vc,vw;uniform vec3 E,L,BG;uniform float SH;`+SHGLSL+`void main(){
  if(SH>0.){float d=length(vw-E);gl_FragColor=vec4(.06,.08,.1,SH*(1.-smoothstep(420.,880.,d)));return;}
- vec3 n=normalize(vn);float h=n.y*.5+.5,l=max(dot(n,L),0.);float ao=n.y>.5?1.:mix(.74,1.,smoothstep(0.,3.5,vw.y));vec3 col=vc*ao*(vec3(.64,.66,.68)+vec3(.18,.19,.2)*h+vec3(.34,.32,.29)*l);
+ vec3 n=normalize(vn);float h=n.y*.5+.5,ndl=max(dot(n,L),0.),s=lit(ndl);float ao=n.y>.5?1.:mix(.72,1.,smoothstep(0.,3.5,vw.y));
+ vec3 col=vc*ao*(vec3(.44,.48,.56)+vec3(.12,.12,.12)*h+vec3(.62,.56,.46)*ndl*s);
  float d=length(vw-E),f=smoothstep(330.,900.,d);gl_FragColor=vec4(mix(col,BG,f*.92),1.);}`;
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
 const pg=gl.createProgram();gl.attachShader(pg,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pg);gl.useProgram(pg);
-const A={p:gl.getAttribLocation(pg,'p'),n:gl.getAttribLocation(pg,'n'),c:gl.getAttribLocation(pg,'c')},U={};for(const k of['VP','M','E','L','BG','SH'])U[k]=gl.getUniformLocation(pg,k);
+const A={p:gl.getAttribLocation(pg,'p'),n:gl.getAttribLocation(pg,'n'),c:gl.getAttribLocation(pg,'c')},U={};for(const k of['VP','M','E','L','BG','SH','SV','SM','SHON'])U[k]=gl.getUniformLocation(pg,k);
 const mk=g=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.a),gl.STATIC_DRAW);return{b,n:g.a.length/9}};
 const M={W:mk(W),S:mk(S),wh:mk(Wg),whs:mk(Ws),ship:mk(ship),crane:mk(crane),spr:mk(spreader),rmg:mk(rmg),rmgs:mk(RMGS),fk:mk(FK),fkf:mk(FKF),pal:mk(PAL),fks:mk(FKS),loco:mk(LOCO),trs:mk(TRS),trains:mk(TRAINS),tt:mk(TT)};
 for(const k in TR){M[k]=mk(TR[k]);M['t_'+k]=mk(TT2[k]);M['l_'+k]=mk(TL2[k])}for(const k of['contg','contb','contw','contr']){M['t_'+k]=M.t_cont;M['l_'+k]=M.l_cont;M[k]=M.cont}for(const k of['tentg','tentk']){M['t_'+k]=M.t_tent;M['l_'+k]=M.l_tent;M[k]=M.tent}WAG.forEach((g,i)=>M['w'+i]=mk(g));
 for(const k in A)gl.enableVertexAttribArray(A[k]);
 const bind=m=>{gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,36,0);gl.vertexAttribPointer(A.n,3,gl.FLOAT,false,36,12);gl.vertexAttribPointer(A.c,3,gl.FLOAT,false,36,24)};
 const mat=(x,y,z,a=0)=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,x,y,z,1])},I=mat(0,0,0);
-const draw=(m,x=0,y=0,z=0,a=0)=>{bind(m);gl.uniformMatrix4fv(U.M,false,x||y||z||a?mat(x,y,z,a):I);gl.drawArrays(gl.TRIANGLES,0,m.n)};
+const DL=[],draw=(m,x=0,y=0,z=0,a=0)=>DL.push([m,x||y||z||a?mat(x,y,z,a):I]);
+// shadow map: depth packed into RGBA from the sun's orthographic view
+const SMS=innerWidth>820?2048:1024,smT=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smT);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+for(const[p,v]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
+const smF=gl.createFramebuffer(),smR=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,smR);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SMS,SMS);
+gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smT,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smR);
+const SMOK=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+const dp=gl.createProgram();gl.attachShader(dp,sh(gl.VERTEX_SHADER,`attribute vec3 p;uniform mat4 SV,M;uniform float S;void main(){gl_Position=SV*M*vec4(p*S,1.);}`));
+gl.attachShader(dp,sh(gl.FRAGMENT_SHADER,`precision highp float;void main(){vec4 e=fract(gl_FragCoord.z*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;}`));gl.linkProgram(dp);
+const DA=gl.getAttribLocation(dp,'p'),DU={SV:gl.getUniformLocation(dp,'SV'),M:gl.getUniformLocation(dp,'M'),S:gl.getUniformLocation(dp,'S')};let SVm=I;
+function sunMat(c){const l=Math.hypot(...SUN),d=SUN.map(v=>v/l),e=[c[0]+d[0]*450,c[1]+d[1]*450,c[2]+d[2]*450],hw=150,n=1,f=1000;
+ return mul([1/hw,0,0,0,0,1/hw,0,0,0,0,-2/(f-n),0,0,0,-(f+n)/(f-n),1],look(e,c))}
+function passes(e,cw,ch){
+ if(SMOK){gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.viewport(0,0,SMS,SMS);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(dp);
+  for(let i=0;i<8;i++)gl.disableVertexAttribArray(i);gl.enableVertexAttribArray(DA);gl.uniformMatrix4fv(DU.SV,false,SVm);gl.uniform1f(DU.S,1);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);
+  for(const[m,Mx]of DL){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(DA,3,gl.FLOAT,false,36,0);gl.uniformMatrix4fv(DU.M,false,Mx);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+  if(TRK.ready&&TQ.length){gl.uniform1f(DU.S,.001);gl.bindBuffer(gl.ARRAY_BUFFER,TRK.p);gl.vertexAttribPointer(DA,3,gl.SHORT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,TRK.i);for(const[x,z,ry]of TQ){gl.uniformMatrix4fv(DU.M,false,mat(x,0,z,ry));gl.drawElements(gl.TRIANGLES,TRK.ni,gl.UNSIGNED_SHORT,0)}}
+  gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cw,ch);gl.clearColor(...BG,1);gl.useProgram(pg);gl.disableVertexAttribArray(DA);for(const k in A)gl.enableVertexAttribArray(A[k])}
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,smT);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.SM,1);gl.uniform1f(U.SHON,SMOK?SMS:0);gl.uniformMatrix4fv(U.SV,false,SVm);
+ for(const[m,Mx]of DL){bind(m);gl.uniformMatrix4fv(U.M,false,Mx);gl.drawArrays(gl.TRIANGLES,0,m.n)}DL.length=0}
 const BG=H('#eef0ee');gl.clearColor(...BG,1);gl.enable(gl.DEPTH_TEST);gl.uniform3fv(U.BG,BG);
 {const l=Math.hypot(...SUN);gl.uniform3fv(U.L,SUN.map(v=>v/l))}
 
@@ -611,7 +639,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)frame()});
 function render(now){const t=calm()?40:now/1000,v=view(now);sx+=(mx-sx)*.05;sy+=(my-sy)*.05;
  const yaw=v.y+(calm()?0:Math.sin(t*.12)*.05)+sx*.08,pit=Math.max(.15,v.p+(calm()?0:Math.sin(t*.09)*.02)-sy*.05),cp=Math.cos(pit),e=[v.t[0]+v.d*Math.sin(yaw)*cp,v.t[1]+v.d*Math.sin(pit),v.t[2]+v.d*Math.cos(yaw)*cp];
  VPm=mul(persp(wide?.36:.5,CW/CH,2,1500,wide?.42:0,wide?0:.42),look(e,v.t));
- gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(U.VP,false,VPm);gl.uniform3fv(U.E,e);gl.uniform1f(U.SH,0);
+ SVm=sunMat(v.t);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(U.VP,false,VPm);gl.uniform3fv(U.E,e);gl.uniform1f(U.SH,0);
  // which actors are near the camera target: cull the rest cheaply
  const near=(x,z,r=200)=>Math.abs(x-v.t[0])<r+v.d&&Math.abs(z-v.t[2])<r+v.d;
  draw(M.W);if(near(WX,WZ-20))draw(M.wh,0,0,WZ);if(near(PX,-80))draw(M.ship);
@@ -632,12 +660,11 @@ function render(now){const t=calm()?40:now/1000,v=view(now);sx+=(mx-sx)*.05;sy+=
  if(near(WX,WZ)){WALK.forEach(([p,q],i)=>{const c=wrap(t/(16+i*3)+i*.3,0,1),k=c<.5?c*2:2-c*2,x=lerp(p[0],q[0],k),z=lerp(p[1],q[1],k);draw(M.ppl,x,0,z,(c<.5?0:Math.PI)+ang(p,q))})}
  // warehouse roof and an inside forklift
  if(near(WX,-26+WZ)){roofK+=((cur===1&&k0<0?1:0)-roofK)*(calm()?1:.035);if(roofK<.995){const u=ease(roofK);draw(M.roof,u*14,u*46,WZ-u*18)}if(roofK>.3){const fx=WX+Math.sin(t*.35)*36;draw(M.fk,fx,0,-28.4+WZ,Math.cos(t*.35)>0?0:Math.PI);draw(M.fkf,fx,.1,-28.4+WZ,Math.cos(t*.35)>0?0:Math.PI)}}
+ if(!SMOK){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);}
+ passes(e,cv.width,cv.height);
+ if(!SMOK){gl.uniform1f(U.SH,.13);for(const[m,Mx]of[[M.S,I],...SHQ.map(([m,x,z,a])=>[m,mat(x,0,z,a)])]){bind(m);gl.uniformMatrix4fv(U.M,false,Mx);gl.drawArrays(gl.TRIANGLES,0,m.n)}gl.uniform1f(U.SH,0);gl.depthMask(true);gl.disable(gl.BLEND)}
  TRK.draw&&TRK.draw(e);
  if(near(WX,-10+WZ))DQ.push([DEC.wall,0,0,0,'w']);drawDecals(e);
- // shadows
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(U.SH,.13);
- draw(M.S);if(near(WX,WZ-20))draw(M.whs,0,0,WZ);if(near(PX,-80)){}for(const[m,x,z,a]of SHQ)draw(m,x,0,z,a);
- gl.depthMask(true);gl.disable(gl.BLEND);
  place()}
 // ---------- logo decals: the GRANDAR monogram + wordmark (from the site's own SVG paths) on the warehouse wall and on trailers
 const tp=gl.createProgram();gl.attachShader(tp,sh(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 u;uniform mat4 VP,M;varying vec2 vu;varying vec3 vw;void main(){vu=u;vec4 w=M*vec4(p,1.);vw=w.xyz;gl_Position=VP*w;}`));
@@ -654,7 +681,7 @@ const qbuf=a=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.buf
 function sides(cx,h,y0,zh){const w=h*LW_/LH_,x0=cx-w/2,x1=cx+w/2,y1=y0+h;return qbuf([x0,y0,zh,0,1, x1,y0,zh,1,1, x1,y1,zh,1,0, x0,y0,zh,0,1, x1,y1,zh,1,0, x0,y1,zh,0,0,
  x1,y0,-zh,0,1, x0,y0,-zh,1,1, x0,y1,-zh,1,0, x1,y0,-zh,0,1, x0,y1,-zh,1,0, x1,y1,-zh,0,0])}
 const DEC={trl:sides(-5.6,1.45,1.95,1.335),jt:sides(3.95,1.25,2.05,1.29),jl:sides(-5.45,1.3,2.02,1.29)};
-{const h=6.5,w=h*LW_/LH_,nx=WX-8,y0=5.45,nz=-9.88+WZ;DEC.wall=qbuf([nx-w/2,y0,nz,0,1, nx+w/2,y0,nz,1,1, nx+w/2,y0+h,nz,1,0, nx-w/2,y0,nz,0,1, nx+w/2,y0+h,nz,1,0, nx-w/2,y0+h,nz,0,0])}
+{const h=6.6,w=h*LW_/LH_,nx=WX-9,y0=5.3,nz=-9.8+WZ;DEC.wall=qbuf([nx-w/2,y0,nz,0,1, nx+w/2,y0,nz,1,1, nx+w/2,y0+h,nz,1,0, nx-w/2,y0,nz,0,1, nx+w/2,y0+h,nz,1,0, nx-w/2,y0+h,nz,0,0])}
 const DQ=[];
 function drawDecals(e){if(!DQ.length)return;gl.useProgram(tp);for(let i=0;i<6;i++)gl.disableVertexAttribArray(i);gl.enableVertexAttribArray(TA.p);gl.enableVertexAttribArray(TA.u);gl.uniformMatrix4fv(TU.VP,false,VPm);gl.uniform3fv(TU.E,e);gl.uniform3fv(TU.BG,BG);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-4);gl.activeTexture(gl.TEXTURE0);
@@ -664,17 +691,17 @@ function drawName(e){DQ.push([DEC.wall,0,0,0,'w']);drawDecals(e)}
 
 
 // warehouse roof lifts away on the warehouse tab to show the racks inside
-const ROOF=new G();(function(g){const x0=WX-50,x1=WX+50;g.box(WX,11.6,-26,100.6,.6,32.6,C.wh2,H('#d6d9d6'));for(let x=x0+12;x<x1-8;x+=16){g.box(x,12.2,-30,4,1.4,3,C.lg);g.box(x+5,12.2,-22,2,.8,2,C.lg)}})(ROOF);
+const ROOF=new G();(function(g){const x0=WX-50,x1=WX+50;g.box(WX,11.6,-26,100.6,.6,32.6,H('#4e5356'),H('#4b5053'));for(let x=x0+10;x<x1-20;x+=14){g.box(x,12.2,-31,4,1.3,3,H('#c9cdcc'));g.box(x+5,12.2,-21,2,.8,2,H('#bfc3c2'));g.box(x+2,12.2,-14,1.2,1.6,1.2,H('#3a3f42'))}})(ROOF);
 let roofK=0;
 
 // ---------- textured tractor (Hunyuan3D, generated from our own picture): loaded from models/, tinted per fleet colour
 const TRK={ready:false},TQ=[];
 (function(){const tp=gl.createProgram();
- gl.attachShader(tp,sh(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 u;attribute vec3 n;uniform mat4 VP,M;varying vec2 vu;varying vec3 vn,vw;void main(){vec4 w=M*vec4(p*.001,1.);vw=w.xyz;vn=mat3(M)*n;vu=u;gl_Position=VP*w;}`));
- gl.attachShader(tp,sh(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 vu;varying vec3 vn,vw;uniform sampler2D T;uniform vec3 E,L,BG,TN;uniform float TA;void main(){vec3 c=texture2D(T,vu).rgb;float l=dot(c,vec3(.299,.587,.114)),s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));float w=smoothstep(.52,.78,l)*(1.-smoothstep(.05,.16,s))*TA;c=mix(c,TN*(.6+.45*l),w);
-  vec3 nn=normalize(vn);float h=nn.y*.5+.5,lt=max(dot(nn,L),0.);vec3 col=c*(vec3(.6,.62,.64)+vec3(.16,.17,.18)*h+vec3(.38,.36,.33)*lt);float f=smoothstep(330.,900.,length(vw-E));gl_FragColor=vec4(mix(col,BG,f*.92),1.);}`));
+ gl.attachShader(tp,sh(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 u;attribute vec3 n;uniform mat4 VP,M,SV;varying vec2 vu;varying vec3 vn,vw;varying vec4 vs;void main(){vec4 w=M*vec4(p*.001,1.);vw=w.xyz;vs=SV*w;vn=mat3(M)*n;vu=u;gl_Position=VP*w;}`));
+ gl.attachShader(tp,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 vu;varying vec3 vn,vw;uniform sampler2D T;uniform vec3 E,L,BG,TN;uniform float TA;`+SHGLSL+`void main(){vec3 c=texture2D(T,vu).rgb;float l=dot(c,vec3(.299,.587,.114)),s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));float w=smoothstep(.52,.78,l)*(1.-smoothstep(.05,.16,s))*TA;c=mix(c,TN*(.6+.45*l),w);
+  vec3 nn=normalize(vn);float h=nn.y*.5+.5,lt=max(dot(nn,L),0.);vec3 col=c*(vec3(.44,.48,.56)+vec3(.12,.12,.12)*h+vec3(.62,.56,.46)*lt*lit(lt));float f=smoothstep(330.,900.,length(vw-E));gl_FragColor=vec4(mix(col,BG,f*.92),1.);}`));
  gl.linkProgram(tp);if(!gl.getProgramParameter(tp,gl.LINK_STATUS))return;
- const a={p:gl.getAttribLocation(tp,'p'),u:gl.getAttribLocation(tp,'u'),n:gl.getAttribLocation(tp,'n')},u={};for(const k of['VP','M','E','L','BG','TN','TA','T'])u[k]=gl.getUniformLocation(tp,k);
+ const a={p:gl.getAttribLocation(tp,'p'),u:gl.getAttribLocation(tp,'u'),n:gl.getAttribLocation(tp,'n')},u={};for(const k of['VP','M','E','L','BG','TN','TA','T','SV','SM','SHON'])u[k]=gl.getUniformLocation(tp,k);
  const base=(document.currentScript&&document.currentScript.src)||location.href;
  Promise.all([fetch(new URL('models/tractor.bin',location.href)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}),new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=new URL('models/tractor.jpg',location.href)})]).then(([buf,im])=>{
   const dv=new DataView(buf),nv=dv.getUint32(0,true),ni=dv.getUint32(4,true);let o=8;
@@ -688,7 +715,7 @@ const TRK={ready:false},TQ=[];
   gl.bindBuffer(gl.ARRAY_BUFFER,TRK.u);gl.enableVertexAttribArray(a.u);gl.vertexAttribPointer(a.u,2,gl.UNSIGNED_SHORT,true,0,0);
   gl.bindBuffer(gl.ARRAY_BUFFER,TRK.n);gl.enableVertexAttribArray(a.n);gl.vertexAttribPointer(a.n,3,gl.BYTE,true,4,0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,TRK.i);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TRK.tex);gl.uniform1i(u.T,0);
-  gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform3fv(u.E,e);{const l=Math.hypot(...SUN);gl.uniform3fv(u.L,SUN.map(v=>v/l))}gl.uniform3fv(u.BG,BG);
+  gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniformMatrix4fv(u.SV,false,SVm);gl.uniform1i(u.SM,1);gl.uniform1f(u.SHON,SMOK?SMS:0);gl.uniform3fv(u.E,e);{const l=Math.hypot(...SUN);gl.uniform3fv(u.L,SUN.map(v=>v/l))}gl.uniform3fv(u.BG,BG);
   for(const[x,z,ry,tn,ta]of TQ){gl.uniformMatrix4fv(u.M,false,mat(x,0,z,ry));gl.uniform3fv(u.TN,tn);gl.uniform1f(u.TA,ta);gl.drawElements(gl.TRIANGLES,TRK.ni,gl.UNSIGNED_SHORT,0)}
   for(let i=0;i<6;i++)gl.disableVertexAttribArray(i);gl.useProgram(pg);for(const k in A)gl.enableVertexAttribArray(A[k]);TQ.length=0}})();
 
