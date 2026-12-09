@@ -269,13 +269,21 @@ function globe(rot,t,rise=1){g.setTransform(GD,0,0,GD,0,0);g.clearRect(0,0,GW,GH
 size();addEventListener('resize',size);
 const cy=$('cyfry'),cyp=$('cyp'),stx=cy.querySelector('.st'),vt=$('vitaemo'),tw=$('tw'),up=$('up');let gv=false;new IntersectionObserver(e=>gv=e[0].isIntersecting).observe(cy);
 function tick(t){t/=1000;
- if(!hold&&!cardHold&&!calm){const k=(performance.now()-ht0)/D;bar.style.width=((hi+cl(k))/ht.length*100)+'%';if(k>=1)setT((hi+1)%ht.length)}else bar.style.width=((hi+1)/ht.length*100)+'%';
+ bar.style.width=((hi+1)/ht.length*100)+'%';
  if(gv){const r=cyp.getBoundingClientRect(),pp=cl(-r.top/Math.max(1,r.height-innerHeight)),en=cl((innerHeight-r.top)/innerHeight),rise=calm?1:cl(pp*1.8);globe(-1.75+(pp+en)*.8+(calm?0:t*.03),calm?0:t,rise);stx.style.transform=calm?'':`translateY(${(-rise*16).toFixed(2)}vh)`}
  {const r2=vt.getBoundingClientRect(),k=calm?1:cl((innerHeight-r2.top)/(innerHeight*.9)),e=1-(1-k)**3;tw.style.transform=`translate(${((1-e)*48).toFixed(2)}%,${(-(1-e)*14).toFixed(2)}%) scale(${(.7+.3*e).toFixed(3)})`}
  up.classList.toggle('on',scrollY>innerHeight);
  if(!calm)requestAnimationFrame(tick)}
 requestAnimationFrame(tick);if(calm){addEventListener('scroll',()=>requestAnimationFrame(tick),{passive:true})}
 up.addEventListener('click',()=>scrollTo({top:0,behavior:calm?'auto':'smooth'}));
+
+// smooth wheel scrolling (the same feel as Lenis on Emons: lerp 0.1, wheel x0.8)
+if(!calm){let tgt=scrollY,run=false;const maxY=()=>document.documentElement.scrollHeight-innerHeight;
+ const tickS=()=>{const d=tgt-scrollY;if(Math.abs(d)<.5){scrollTo(0,tgt);run=false;return}scrollTo(0,scrollY+d*.1);requestAnimationFrame(tickS)};
+ addEventListener('wheel',e=>{if(e.defaultPrevented||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;if(e.target.closest('textarea,select,.hsc,[data-native-scroll]'))return;
+  e.preventDefault();if(!run)tgt=scrollY;const k=e.deltaMode===1?32:e.deltaMode===2?innerHeight:1;tgt=Math.max(0,Math.min(maxY(),tgt+e.deltaY*k*.8));if(!run){run=true;document.documentElement.style.scrollBehavior='auto';requestAnimationFrame(tickS)}},{passive:false});
+ addEventListener('scroll',()=>{if(!run)tgt=scrollY},{passive:true});
+ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a){run=false;document.documentElement.style.scrollBehavior=''}},true)}
 // motion toggle
 const mo=$('mot');mo.textContent=calm?'Увімкнути анімацію':'Вимкнути анімацію';mo.addEventListener('click',()=>{try{localStorage.setItem('grandar-motion',calm?'1':'0')}catch(e){}if(!calm)root.classList.add('calm');location.reload()});
 // team carousel
@@ -510,7 +518,7 @@ const HS=[
   T([WX+40,6,RZ1],'GPS на кожній машині','Ви бачите, де вантаж, у реальному часі.','#avto','Детальніше')]];
 const hero=document.getElementById('hero'),lay=document.createElement('div');lay.className='hs';hero.insertBefore(lay,hero.querySelector('.hc'));
 const card=document.createElement('div');card.className='hsc';card.hidden=true;card.innerHTML='<button type="button" class="x" aria-label="Закрити">×</button><h3></h3><div class="tg"></div><p></p><dl></dl><a class="go" href="#"><span></span><i aria-hidden="true">→</i></a>';hero.appendChild(card);
-const spots=[];HS.forEach((list,v)=>list.forEach(d=>{const{p,t}=d;const b=document.createElement('button');b.type='button';b.className='hsp';b.setAttribute('aria-label',t);b.innerHTML='<i></i>';lay.appendChild(b);const o={...d,v,b};spots.push(o);b.addEventListener('click',e=>{e.stopPropagation();open(o)})}));
+const spots=[];HS.forEach((list,v)=>list.forEach(d=>{const{p,t}=d;const b=document.createElement('button');b.type='button';b.className='hsp';b.setAttribute('aria-label',t);b.innerHTML='<i></i>';lay.appendChild(b);const o={...d,v,b};spots.push(o);b.addEventListener('click',e=>{e.stopPropagation();openS===o?close():open(o)})}));
 let openS=null;function open(o){openS=o;card.hidden=false;const q=s=>card.querySelector(s),es=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');q('h3').textContent=o.t;q('p').textContent=o.x;q('.go').href=o.h;q('.go span').textContent=o.bt;q('.tg').innerHTML=o.tags.map(([n,c])=>`<span class="${c}">${es(n)}</span>`).join('');q('.tg').hidden=!o.tags.length;q('dl').innerHTML=o.rows.length?'<dt class="gh">Коротко</dt><dd class="gh"></dd>'+o.rows.map(([k,v])=>`<dt>${es(k)}</dt><dd>${es(v)}</dd>`).join(''):'';q('dl').hidden=!o.rows.length;spots.forEach(s=>s.b.classList.toggle('on',s===o));window.dispatchEvent(new CustomEvent('herohold',{detail:true}));place()}
 function close(){if(!openS)return;openS=null;card.hidden=true;spots.forEach(s=>s.b.classList.remove('on'));window.dispatchEvent(new CustomEvent('herohold',{detail:false}))}
 card.querySelector('.x').addEventListener('click',close);document.addEventListener('click',e=>{if(openS&&!card.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
