@@ -60,7 +60,10 @@ p{margin:0}ul,ol{margin:0;padding:0;list-style:none}a{color:inherit}
 .hsp:hover,.hsp.on{background:var(--gold)}.hsp:hover i::before,.hsp:hover i::after,.hsp.on i::before,.hsp.on i::after{background:#fff}.hsp.on i::after{transform:rotate(0)}
 .hsc{position:absolute;left:0;top:0;z-index:4;width:min(300px,calc(100vw - 40px));padding:20px 22px;border-radius:6px;background:#fff;box-shadow:0 6px 30px #0000002e}
 .hsc h3{font-size:19px;padding-right:22px}.hsc p{margin:8px 0 12px;font-size:15px;color:#3a4043}.hsc a{color:var(--gold2);text-decoration:none;font-weight:500}.hsc .x{position:absolute;right:10px;top:8px;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:#5a6265}
-.hsc[hidden]{display:none}
+.hsc[hidden]{display:none}.hsc{width:min(340px,calc(100vw - 40px))}
+.hsc .tg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.hsc .tg[hidden]{display:none}.hsc .tg span{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;background:#f3f3f1;font-size:13px}.hsc .tg span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold)}.hsc .tg .s::before{background:#7d878a}
+.hsc dl{display:grid;grid-template-columns:auto auto;margin:0 0 14px;border:1px solid var(--line);border-radius:5px;font-size:14px}.hsc dl[hidden]{display:none}.hsc dt,.hsc dd{margin:0;padding:8px 12px;border-top:1px solid var(--line)}.hsc dt{color:#6b7275}.hsc dd{text-align:right}.hsc .gh{border-top:0;background:#f6f6f4;color:#6b7275;font-size:13px}
+.hsc .go{display:flex;justify-content:center;gap:10px;padding:11px;border:1px solid var(--line);border-radius:5px;color:inherit;font-weight:500}.hsc .go:hover{border-color:var(--gold);color:var(--gold2)}
 
 /* welcome */
 #vitaemo{position:relative;padding:clamp(40px,8vh,90px) 0 clamp(40px,8vh,80px);overflow:hidden}
@@ -243,6 +246,12 @@ document.querySelectorAll('[data-n]').forEach(e=>cnt.observe(e));
 const ht=[...document.querySelectorAll('.htb a[data-i]')],bar=$('hbar');let hi=0,ht0=performance.now(),hold=false;const D=7600;
 const setT=i=>{hi=i;ht.forEach((a,k)=>a.classList.toggle('on',k===i));ht0=performance.now();window.dispatchEvent(new CustomEvent('herotab',{detail:i}))};setT(0);let cardHold=false;window.addEventListener('herohold',e=>{cardHold=e.detail;ht0=performance.now()});
 document.querySelector('.htb').addEventListener('pointerenter',()=>hold=true);document.querySelector('.htb').addEventListener('pointerleave',()=>{hold=false;ht0=performance.now()});
+// like Emons: while the page is at the very top, wheel / swipe / arrow keys step through the hero scenes; after the last one the page scrolls on
+{let lock=0;const top=()=>scrollY<4,step=d=>{const n=hi+d;if(n<0||n>=ht.length)return false;const now=performance.now();if(now<lock){lock=Math.max(lock,now+180);return true}lock=now+(calm?500:1400);setT(n);return true};
+ addEventListener('wheel',e=>{if(!top()||Math.abs(e.deltaY)<Math.abs(e.deltaX)||Math.abs(e.deltaY)<2||e.ctrlKey)return;if(step(e.deltaY>0?1:-1))e.preventDefault()},{passive:false});
+ let ty=null;addEventListener('touchstart',e=>{ty=top()&&e.touches.length===1?e.touches[0].clientY:null},{passive:true});
+ addEventListener('touchmove',e=>{if(ty===null)return;const dy=ty-e.touches[0].clientY,d=dy>0?1:-1,can=d>0?hi<ht.length-1:hi>0;if(!can){ty=null;return}e.preventDefault();if(Math.abs(dy)>45){step(d);ty=null}},{passive:false});
+ addEventListener('keydown',e=>{if(!top()||e.target.closest('input,textarea,select'))return;const d={ArrowDown:1,PageDown:1,' ':1,ArrowUp:-1,PageUp:-1}[e.key];if(d&&step(d))e.preventDefault()})}
 ht.forEach((a,k)=>{a.addEventListener('focus',()=>{if(hi!==k)setT(k)});a.addEventListener('click',e=>{e.preventDefault();if(hi!==k)setT(k)})});
 // globe of dots on a canvas
 const gc=$('glb'),g=gc.getContext('2d');let GW=0,GH=0,GD=1;const pts=[];
@@ -290,7 +299,7 @@ document.getElementById('hero').classList.add('gl');
 const root=document.documentElement,calm=()=>root.classList.contains('calm');
 const H=s=>{s=s.replace('#','');return[parseInt(s.slice(0,2),16)/255,parseInt(s.slice(2,4),16)/255,parseInt(s.slice(4,6),16)/255]};
 const C={gold:H('#c8962f'),gold2:H('#a8792a'),gr:H('#3b4245'),gr2:H('#5a6265'),dk:H('#24292b'),wh:H('#f1f2ef'),wh2:H('#e2e4e1'),lg:H('#c9cdcb'),asp:H('#b9bdbc'),road:H('#9ea4a5'),gnd:H('#e8e9e5'),
- water:H('#b6c5cb'),tree:H('#a9b898'),tree2:H('#93a684'),trunk:H('#8a7a66'),bal:H('#b3aaa0'),rail:H('#6c7275'),glass:H('#2e3a40'),red:H('#a8573e'),blu:H('#5f7a8c'),grn:H('#6f8a6a'),yel:H('#d7a43a')};
+ water:H('#b6c5cb'),tree:H('#3e9f8a'),tree2:H('#2f8c78'),trunk:H('#8a7a66'),bal:H('#b3aaa0'),rail:H('#6c7275'),glass:H('#2e3a40'),red:H('#a8573e'),blu:H('#5f7a8c'),grn:H('#6f8a6a'),yel:H('#d7a43a')};
 const BOXC=[C.gold,C.gold,C.gold,C.gr,C.gr,C.gr2,C.wh,C.wh2,C.blu,C.red,C.grn,C.lg];
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)];
 
@@ -312,6 +321,7 @@ class G{constructor(){this.a=[]}
    this.quad(P(a,0,r),P(b,0,r),P(b,len,r2),P(a,len,r2),N(m),c);
    this.tri([P(a,len,r2),P(b,len,r2),ax==='y'?[x,y+len,z]:ax==='z'?[x,y,z+len]:[x+len,y,z]],E,cap);
    this.tri([P(b,0,r),P(a,0,r),[x,y,z]],E.map(v=>-v),cap)}}
+ poly(a,b,c,col){const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(q=>q/l);this.tri([a,b,c],n,col)}
  flat(x0,z0,x1,z1,y,c){this.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],[0,1,0],c)}
 }
 // shadows: flat parallelograms swept away from the sun
@@ -384,7 +394,9 @@ const parked=[];for(let i=0;i<9;i++)parked.push({x:DX-10+i*5.4,z:-12,k:['tent','
 const cParked=[{x:CX-20,z:-12,k:'tent',r:0},{x:CX-6,z:-12,k:'cont',r:0},{x:CX+8,z:-12,k:'ref',r:0},{x:CX+22,z:-12,k:'tent',r:0}];
 
 // --- warehouse with docks and a forklift area
-(function(){const x0=WX-50,x1=WX+50;sbox(W,S,WX,0,-26,100,12,32,C.wh2,H('#d6d9d6'));W.box(WX,11,-9.95,100.2,1,.2,C.gold);
+(function(){const x0=WX-50,x1=WX+50;W.flat(x0,-42,x1,-10,.035,H('#d5d8d6'));for(const[x,z,w,d]of[[WX,-10.2,100,.4],[WX,-41.8,100,.4],[x0+.2,-26,.4,32],[x1-.2,-26,.4,32]])W.box(x,0,z,w,12,d,C.wh2,C.wh2);shadowBox(S,WX,-26,100,32,12);
+ for(let r=0;r<5;r++){const z=-37+r*5.4;for(let x=x0+6;x<x1-6;x+=3){for(const s of[-.6,.6])W.box(x,0,z+s,.12,7,.12,C.gold2);}W.box((x0+x1)/2,0,z,x1-x0-12,.06,1.3,C.gr2);for(let k=0;k<3;k++){W.box((x0+x1)/2,2.3*k+1.9,z,x1-x0-12,.1,1.3,C.gr2);for(let x=x0+6.6;x<x1-6.6;x+=1.05)if(rnd()<.75){const hh=.6+rnd()*.8;W.box(x,2.3*k+(k?2:0)+.05,z,.9,hh,1,pick([H('#c9a06a'),H('#b98d58'),H('#d8b98a'),C.wh2]))}}}
+W.box(WX-8,5.4,-9.96,62,6.6,.12,C.gold);
  for(let x=x0+5;x<x1-4;x+=6.2){W.box(x,1.2,-9.9,3.2,3.4,.1,C.gr2);W.box(x,0,-9,3.6,1.2,1.8,C.lg)}
  W.box(WX,4.8,-8.8,100,.25,2.6,C.wh);
  // side canopy with pallets
@@ -393,9 +405,14 @@ const cParked=[{x:CX-20,z:-12,k:'tent',r:0},{x:CX-6,z:-12,k:'cont',r:0},{x:CX+8,
  office(x0-14,-30,12,12,9)})();
 const wParked=[];for(let i=0;i<6;i++)wParked.push({x:WX-44+i*12.4,z:-1.3,k:i%3===1?'ref':'tent'});
 
-// trees along roads and edges
-for(let x=-600;x<600;x+=17+rnd()*14){for(const z of[50+rnd()*6,62+rnd()*18]){if(x>CX-30&&x<CX+30)continue;const h=5+rnd()*5,c=rnd()<.5?C.tree:C.tree2;W.cyl(x,0,z,.25,h*.3,'y',C.trunk,6);W.cyl(x,h*.3,z,h*.32,h*.75,'y',c,8,.05);shadowBox(S,x,z,h*.5,h*.5,h,.06)}}
-for(let i=0;i<40;i++){const x=-420+rnd()*840,z=-48-rnd()*40;if(x<-175)continue;const h=5+rnd()*5;W.cyl(x,0,z,.25,h*.3,'y',C.trunk,6);W.cyl(x,h*.3,z,h*.32,h*.75,'y',pick([C.tree,C.tree2]),8,.05)}
+// low-poly trees (faceted icosahedron crowns) and people
+const ICO=(()=>{const t=(1+Math.sqrt(5))/2,v=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]],f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];return{v:v.map(p=>{const l=Math.hypot(...p);return p.map(q=>q/l)}),f}})();
+function tree(g,s,x,z,h){g.cyl(x,0,z,.22,h*.45,'y',C.trunk,5);const r=h*.3,cy=h*.62,c=rnd()<.5?C.tree:C.tree2,j=ICO.v.map(p=>{const k=.82+rnd()*.3;return[x+p[0]*r*k,cy+p[1]*r*1.25*k,z+p[2]*r*k]});for(const f of ICO.f)g.poly(j[f[0]],j[f[1]],j[f[2]],c.map(q=>q*(.95+rnd()*.1)));if(s)shadowBox(s,x,z,r*1.4,r*1.4,h*.9,.06)}
+function person(g,x,z){const c=pick([C.dk,C.gr,C.blu]);g.box(x,0,z,.32,.85,.22,C.dk);g.box(x,.85,z,.44,.7,.26,c);g.cyl(x,1.55,z,.14,.28,'y',H('#d9b48f'),6)}
+for(let x=-600;x<600;x+=15+rnd()*14){for(const z of[50+rnd()*6,62+rnd()*18]){if(x>CX-30&&x<CX+30&&z<60)continue;tree(W,S,x+rnd()*4,z,5+rnd()*4)}}
+for(let i=0;i<70;i++){const x=-170+rnd()*560,z=-44-rnd()*60;if(x>WX-60&&x<WX+70&&z>-48)continue;tree(W,S,x,z,5+rnd()*4)}
+for(const[x,z]of[[WX+40,-40],[WX+44,-38],[WX-58,-18],[WX-62,-16],[WX+78,-8],[WX+82,-6]])tree(W,S,x,z,5.5+rnd()*2);
+for(const[x,z]of[[WX-30,5],[WX-29,5.6],[WX+20,6],[WX+58,-4],[WX+61,-8],[CX-12,38.5],[CX+5,44],[CX+3,52],[DX-30,-16],[DX-28,-15.5],[DX+30,-2],[PX+30,-38],[PX-10,-40],[RX+58,-4],[RX+70,-17]])person(W,x+rnd(),z+rnd());
 
 // ---------- vehicles (local frame: front to +x, y up)
 function wheels(g,xs,hw){for(const x of xs)for(const s of[-1,1])g.cyl(x,.55,s*hw,.55,s*.45,'z',C.dk,10)}
@@ -427,9 +444,9 @@ const TT=new G();(function(g){g.box(2.2,.9,0,1.8,1.9,2.2,C.gold);g.box(3.12,1.8,
 // ---------- GL plumbing
 const VS=`attribute vec3 p,n,c;uniform mat4 VP,M;varying vec3 vn,vc,vw;void main(){vec4 w=M*vec4(p,1.);vw=w.xyz;vn=mat3(M)*n;vc=c;gl_Position=VP*w;}`;
 const FS=`precision mediump float;varying vec3 vn,vc,vw;uniform vec3 E,L,BG;uniform float SH;void main(){
- if(SH>0.){float d=length(vw-E);gl_FragColor=vec4(.06,.08,.1,SH*(1.-smoothstep(250.,520.,d)));return;}
- vec3 n=normalize(vn);float h=n.y*.5+.5,l=max(dot(n,L),0.);vec3 col=vc*(vec3(.62,.64,.66)+vec3(.2,.21,.22)*h+vec3(.36,.34,.31)*l);
- float d=length(vw-E),f=smoothstep(170.,560.,d);gl_FragColor=vec4(mix(col,BG,f*.92),1.);}`;
+ if(SH>0.){float d=length(vw-E);gl_FragColor=vec4(.06,.08,.1,SH*(1.-smoothstep(420.,880.,d)));return;}
+ vec3 n=normalize(vn);float h=n.y*.5+.5,l=max(dot(n,L),0.);float ao=n.y>.5?1.:mix(.74,1.,smoothstep(0.,3.5,vw.y));vec3 col=vc*ao*(vec3(.64,.66,.68)+vec3(.18,.19,.2)*h+vec3(.34,.32,.29)*l);
+ float d=length(vw-E),f=smoothstep(330.,900.,d);gl_FragColor=vec4(mix(col,BG,f*.92),1.);}`;
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
 const pg=gl.createProgram();gl.attachShader(pg,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pg);gl.useProgram(pg);
 const A={p:gl.getAttribLocation(pg,'p'),n:gl.getAttribLocation(pg,'n'),c:gl.getAttribLocation(pg,'c')},U={};for(const k of['VP','M','E','L','BG','SH'])U[k]=gl.getUniformLocation(pg,k);
@@ -444,17 +461,25 @@ const BG=H('#eef0ee');gl.clearColor(...BG,1);gl.enable(gl.DEPTH_TEST);gl.uniform
 {const l=Math.hypot(...SUN);gl.uniform3fv(U.L,SUN.map(v=>v/l))}
 
 // ---------- camera views per hero tab: target, distance, yaw, pitch
-const VIEWS=[{t:[PX+12,6,-58],d:215,y:.58,p:.5},{t:[RX+12,4,4],d:135,y:-.5,p:.45},{t:[DX+8,2,8],d:100,y:.72,p:.36},{t:[CX,3,34],d:92,y:-.62,p:.4},{t:[WX+8,4,-12],d:128,y:.5,p:.44}];
+const VIEWS=[{t:[PX+12,6,-58],d:370,y:.62,p:.58},{t:[RX+12,4,6],d:240,y:-.55,p:.55},{t:[DX+8,2,6],d:190,y:.7,p:.52},{t:[CX,3,36],d:175,y:-.62,p:.55},{t:[WX+6,4,-14],d:210,y:.62,p:.55}];
+// hotspots: position, title, tags, text, "at a glance" rows, link
+const T=(p,t,x,h,bt,tags=[],rows=[])=>({p,t,x,h,bt,tags,rows});
 const HS=[
- [[[PX,47,-52],'Портове експедирування','Бронюємо місце на судні, стежимо за вивантаженням і випуском контейнера в порту.','#more'],[[PX+50,22,-81],'FCL і LCL з Азії','Повні та збірні контейнери з Китаю та В\'єтнаму, від 14 днів морем.','#more'],[[PX-70,10,-24],'Гданськ, Констанца, Дунай','Порт обираємо під ваш маршрут і бюджет.','#napryamky']],
- [[[RX,21,21],'Перевантаження на терміналі','Ставимо контейнер з порту на платформу й відправляємо далі.','#zal'],[[RX+60,7,18],'Поїзди з Констанци й Гданська','Контейнери залізницею з портів ЄС до терміналів України.','#zal']],
- [[[DX+12,7,-12],'Тенти, рефи, контейнеровози','Машини від 20 тонн по Україні та Європі.','#tent'],[[DX-18,6,RZ1],'GPS на кожній машині','Ви бачите, де вантаж, у реальному часі.','#avto']],
- [[[CX,10,38],'Пункт пропуску','Готуємо документи заздалегідь, щоб машина не стояла на кордоні.','#mytnytsia'],[[CX+4,11,58],'Митне оформлення','УКТ ЗЕД, розрахунок платежів, сертифікати й транзит.','#mytnytsia']],
- [[[WX,15,-26],'Митні та звичайні склади','Зберігаємо вантаж у портах і поза ними, є склади в Болгарії.','#sklad2'],[[WX+60,7,-20],'Крос-докінг і консолідація','Збираємо, маркуємо, пакуємо й перевантажуємо палети.','#sklad2']]];
+ [T([PX,47,-52],'Морські перевезення','Бронюємо місце на судні, стежимо за вивантаженням і випуском контейнера в порту.','#more','Детальніше про море',[['Китай','g'],['В\'єтнам','s']],[['Контейнери','20\', 40\', 40\' HC'],['Тип відправки','FCL і LCL'],['Транзит','від 14 днів']]),
+  T([PX+50,22,-81],'FCL і LCL з Азії','Повні та збірні контейнери з Китаю та В\'єтнаму.','#fcl','Повні та збірні вантажі'),
+  T([PX-70,10,-24],'Гданськ, Констанца, Дунай','Порт обираємо під ваш маршрут і бюджет.','#napryamky','Наші напрямки')],
+ [T([RX,21,21],'Залізниця','Контейнер з порту ставимо на платформу й відправляємо в Україну.','#zal','Детальніше про залізницю',[['Констанца','g'],['Гданськ','s']],[['Звідки','порти ЄС'],['Куди','термінали України'],['Вантаж','контейнери']]),
+  T([RX+60,7,18],'Регулярні відправки','Бронюємо платформи наперед під дату вашої поставки.','#zal','Детальніше')],
+ [T([DX+12,7,-12],'Автоперевезення','Тенти, рефрижератори та контейнеровози по Україні та Європі.','#avto','Детальніше про авто',[['Україна','g'],['Європа','s']],[['Вантажопідйомність','від 20 т'],['Тенти','86–120 м³'],['По Україні','1–5 днів'],['По Європі','3–10 днів']]),
+  T([DX-18,6,RZ1],'GPS на кожній машині','Ви бачите, де вантаж, у реальному часі.','#avto','Детальніше')],
+ [T([CX,10,38],'Митниця','Готуємо документи заздалегідь, щоб машина не стояла на кордоні.','#mytnytsia','Детальніше про митницю',[['Імпорт','g'],['Експорт','s'],['Транзит','s']],[['Документи','УКТ ЗЕД, сертифікати'],['Платежі','розрахунок заздалегідь'],['Склади','митні ліцензійні']]),
+  T([CX+4,11,58],'Митне оформлення','УКТ ЗЕД, розрахунок платежів, сертифікати й транзит.','#mytnytsia','Детальніше')],
+ [T([WX-20,16,-26],'Склад і логістика','Зберігаємо вантаж у портах і поза ними: митні склади, СТЗ і звичайні склади.','#sklad2','Детальніше про склад',[['Україна','g'],['Болгарія','s']],[['Типи складів','митні, СТЗ, звичайні'],['Послуги','крос-докінг, маркування'],['Безпека','охорона, пожежогасіння']]),
+  T([WX+60,7,-20],'Крос-докінг і консолідація','Збираємо, маркуємо, пакуємо й перевантажуємо палети.','#sklad2','Детальніше')]];
 const hero=document.getElementById('hero'),lay=document.createElement('div');lay.className='hs';hero.insertBefore(lay,hero.querySelector('.hc'));
-const card=document.createElement('div');card.className='hsc';card.hidden=true;card.innerHTML='<button type="button" class="x" aria-label="Закрити">×</button><h3></h3><p></p><a href="#">Детальніше <span aria-hidden="true">→</span></a>';hero.appendChild(card);
-const spots=[];HS.forEach((list,v)=>list.forEach(([p,t,x,h])=>{const b=document.createElement('button');b.type='button';b.className='hsp';b.setAttribute('aria-label',t);b.innerHTML='<i></i>';lay.appendChild(b);const o={p,t,x,h,v,b};spots.push(o);b.addEventListener('click',e=>{e.stopPropagation();open(o)})}));
-let openS=null;function open(o){openS=o;card.hidden=false;card.querySelector('h3').textContent=o.t;card.querySelector('p').textContent=o.x;card.querySelector('a').href=o.h;spots.forEach(s=>s.b.classList.toggle('on',s===o));window.dispatchEvent(new CustomEvent('herohold',{detail:true}));place()}
+const card=document.createElement('div');card.className='hsc';card.hidden=true;card.innerHTML='<button type="button" class="x" aria-label="Закрити">×</button><h3></h3><div class="tg"></div><p></p><dl></dl><a class="go" href="#"><span></span><i aria-hidden="true">→</i></a>';hero.appendChild(card);
+const spots=[];HS.forEach((list,v)=>list.forEach(d=>{const{p,t}=d;const b=document.createElement('button');b.type='button';b.className='hsp';b.setAttribute('aria-label',t);b.innerHTML='<i></i>';lay.appendChild(b);const o={...d,v,b};spots.push(o);b.addEventListener('click',e=>{e.stopPropagation();open(o)})}));
+let openS=null;function open(o){openS=o;card.hidden=false;const q=s=>card.querySelector(s),es=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');q('h3').textContent=o.t;q('p').textContent=o.x;q('.go').href=o.h;q('.go span').textContent=o.bt;q('.tg').innerHTML=o.tags.map(([n,c])=>`<span class="${c}">${es(n)}</span>`).join('');q('.tg').hidden=!o.tags.length;q('dl').innerHTML=o.rows.length?'<dt class="gh">Коротко</dt><dd class="gh"></dd>'+o.rows.map(([k,v])=>`<dt>${es(k)}</dt><dd>${es(v)}</dd>`).join(''):'';q('dl').hidden=!o.rows.length;spots.forEach(s=>s.b.classList.toggle('on',s===o));window.dispatchEvent(new CustomEvent('herohold',{detail:true}));place()}
 function close(){if(!openS)return;openS=null;card.hidden=true;spots.forEach(s=>s.b.classList.remove('on'));window.dispatchEvent(new CustomEvent('herohold',{detail:false}))}
 card.querySelector('.x').addEventListener('click',close);document.addEventListener('click',e=>{if(openS&&!card.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
@@ -490,10 +515,10 @@ function loop(now){raf=0;if(!vis||document.hidden)return;render(now);raf=request
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)frame()});
 function render(now){const t=calm()?40:now/1000,v=view(now);sx+=(mx-sx)*.05;sy+=(my-sy)*.05;
  const yaw=v.y+(calm()?0:Math.sin(t*.12)*.05)+sx*.08,pit=Math.max(.15,v.p+(calm()?0:Math.sin(t*.09)*.02)-sy*.05),cp=Math.cos(pit),e=[v.t[0]+v.d*Math.sin(yaw)*cp,v.t[1]+v.d*Math.sin(pit),v.t[2]+v.d*Math.cos(yaw)*cp];
- VPm=mul(persp(wide?.62:.8,CW/CH,2,1500,wide?.42:0,wide?0:.42),look(e,v.t));
+ VPm=mul(persp(wide?.36:.5,CW/CH,2,1500,wide?.42:0,wide?0:.42),look(e,v.t));
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(U.VP,false,VPm);gl.uniform3fv(U.E,e);gl.uniform1f(U.SH,0);
  // which actors are near the camera target: cull the rest cheaply
- const near=(x,z,r=260)=>Math.abs(x-v.t[0])<r+v.d&&Math.abs(z-v.t[2])<r+v.d;
+ const near=(x,z,r=200)=>Math.abs(x-v.t[0])<r+v.d&&Math.abs(z-v.t[2])<r+v.d;
  draw(M.W);if(near(PX,-80))draw(M.ship);
  const SHQ=[];
  // quay cranes: trolley shuttles between ship and quay, carrying a box one way
@@ -504,9 +529,9 @@ function render(now){const t=calm()?40:now/1000,v=view(now);sx+=(mx-sx)*.05;sy+=
  // rail gantry
  const gx=RX+Math.sin(t*.11)*42;draw(M.rmg,gx,0,0);SHQ.push([M.rmgs,gx,0,0]);
  // train: locomotive + 14 wagons, running east on the north track
- const tx0=wrap(t*13,0,1400)-560;draw(M.loco,tx0,0,18);SHQ.push([M.trains,tx0,18,0]);for(let i=0;i<14;i++){const x=tx0-17+-15.2*i;if(Math.abs(x-v.t[0])>v.d*3.2)continue;draw(M['w'+(i*7%3)],x,0,18);SHQ.push([M.trains,x,18,0])}
+ const tx0=wrap(t*13,0,1400)-560;draw(M.loco,tx0,0,18);SHQ.push([M.trains,tx0,18,0]);for(let i=0;i<14;i++){const x=tx0-17+-15.2*i;if(Math.abs(x-v.t[0])>v.d*1.6)continue;draw(M['w'+(i*7%3)],x,0,18);SHQ.push([M.trains,x,18,0])}
  // second train westbound, a little shorter
- const tx1=-(wrap(t*10+500,0,1400)-560);draw(M.loco,tx1,0,24,Math.PI);for(let i=0;i<9;i++){const x=tx1+17+15.2*i;if(Math.abs(x-v.t[0])>v.d*3.2)continue;draw(M['w'+((i*5+1)%3)],x,0,24);SHQ.push([M.trains,x,24,0])}
+ const tx1=-(wrap(t*10+500,0,1400)-560);draw(M.loco,tx1,0,24,Math.PI);for(let i=0;i<9;i++){const x=tx1+17+15.2*i;if(Math.abs(x-v.t[0])>v.d*1.6)continue;draw(M['w'+((i*5+1)%3)],x,0,24);SHQ.push([M.trains,x,24,0])}
  // highway traffic
  for(const q of LANE){let x=laneX(q.o,q.l,t);x=warpX(x);if(!near(x,RZ1,120))continue;const z=q.l?RZ2:RZ1,a=q.l?Math.PI:0;draw(M[q.k],x,0,z,a);SHQ.push([M.trs,x,z,a])}
  // parked fleets (depot, customs yard, warehouse docks): trucks nose to the road
@@ -516,13 +541,30 @@ function render(now){const t=calm()?40:now/1000,v=view(now);sx+=(mx-sx)*.05;sy+=
  // forklift: pallet stack → open trailer, then back
  if(near(WX+60,-20)){const c=wrap(t/14,0,1),fx=WX+56,ph=c<.5?c*2:2-c*2,e2=ease(ph),fz=lerp(-24,-4,e2),ld=c<.5,a=c<.5?Math.PI/2:Math.PI/2;
   draw(M.fk,fx,0,fz,-Math.PI/2+(c<.5?0:0));draw(M.fkf,fx,ld?.4:.1,fz,-Math.PI/2);if(ld)draw(M.pal,fx,.4,fz,-Math.PI/2);SHQ.push([M.fks,fx,fz,-Math.PI/2])}
+ // warehouse roof and an inside forklift
+ if(near(WX,-26)){roofK+=((cur===4&&k0<0?1:0)-roofK)*(calm()?1:.035);if(roofK<.995){const u=ease(roofK);draw(M.roof,u*14,u*46,-u*18)}if(roofK>.3){const fx=WX+Math.sin(t*.35)*36;draw(M.fk,fx,0,-28.4,Math.cos(t*.35)>0?0:Math.PI);draw(M.fkf,fx,.1,-28.4,Math.cos(t*.35)>0?0:Math.PI)}}
  // shadows
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(U.SH,.17);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(U.SH,.13);
  draw(M.S);if(near(PX,-80)){}for(const[m,x,z,a]of SHQ)draw(m,x,0,z,a);
  gl.depthMask(true);gl.disable(gl.BLEND);
+ if(near(WX,-10))drawName(e);
  place()}
+// ---------- the company name on the warehouse wall (canvas texture)
+const tp=gl.createProgram();gl.attachShader(tp,sh(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 u;uniform mat4 VP;varying vec2 vu;varying vec3 vw;void main(){vu=u;vw=p;gl_Position=VP*vec4(p,1.);}`));
+gl.attachShader(tp,sh(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 vu;varying vec3 vw;uniform sampler2D T;uniform vec3 E,BG;void main(){vec4 c=texture2D(T,vu);float f=smoothstep(330.,900.,length(vw-E));gl_FragColor=vec4(mix(c.rgb,BG,f*.92),c.a);}`));gl.linkProgram(tp);
+const TA={p:gl.getAttribLocation(tp,'p'),u:gl.getAttribLocation(tp,'u')},TU={VP:gl.getUniformLocation(tp,'VP'),E:gl.getUniformLocation(tp,'E'),BG:gl.getUniformLocation(tp,'BG')};
+const tc=document.createElement('canvas');tc.width=2048;tc.height=256;{const x=tc.getContext('2d');x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='800 196px Inter,"Helvetica Neue",Arial,sans-serif';try{x.letterSpacing='18px'}catch(_){}x.fillText('GRANDAR',1024,136)}
+const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tc);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+const NW=52,nx=WX-8,ny0=5.6,ny1=ny0+NW/8,nz=-9.88,tq=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,tq);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([nx-NW/2,ny0,nz,0,1, nx+NW/2,ny0,nz,1,1, nx+NW/2,ny1,nz,1,0, nx-NW/2,ny0,nz,0,1, nx+NW/2,ny1,nz,1,0, nx-NW/2,ny1,nz,0,0]),gl.STATIC_DRAW);
+function drawName(e){gl.useProgram(tp);for(let i=0;i<4;i++)gl.disableVertexAttribArray(i);gl.enableVertexAttribArray(TA.p);gl.enableVertexAttribArray(TA.u);gl.bindBuffer(gl.ARRAY_BUFFER,tq);gl.vertexAttribPointer(TA.p,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(TA.u,2,gl.FLOAT,false,20,12);gl.uniformMatrix4fv(TU.VP,false,VPm);gl.uniform3fv(TU.E,e);gl.uniform3fv(TU.BG,BG);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,6);gl.disable(gl.BLEND);gl.useProgram(pg);gl.disableVertexAttribArray(TA.u);for(const k in A)gl.enableVertexAttribArray(A[k])}
+
+
+// warehouse roof lifts away on the warehouse tab to show the racks inside
+const ROOF=new G();(function(g){const x0=WX-50,x1=WX+50;g.box(WX,11.6,-26,100.6,.6,32.6,C.wh2,H('#d6d9d6'));for(let x=x0+12;x<x1-8;x+=16){g.box(x,12.2,-30,4,1.4,3,C.lg);g.box(x+5,12.2,-22,2,.8,2,C.lg)}})(ROOF);
+let roofK=0;
 // single container meshes for crane loads
-M.cont1=mk((()=>{const g=new G();g.box(0,0,0,12.2,2.56,2.42,C.gold,C.gold);return g})());
+M.roof=mk(ROOF);M.cont1=mk((()=>{const g=new G();g.box(0,0,0,12.2,2.56,2.42,C.gold,C.gold);return g})());
 M.cont1b=mk((()=>{const g=new G();g.box(0,0,0,12.2,2.56,2.42,C.gr,C.gr);return g})());
 // hotspots follow the scene
 function proj(p){const m=VPm,x=m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],y=m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return w<=0?null:[(x/w*.5+.5)*CW,(1-(y/w*.5+.5))*CH]}
