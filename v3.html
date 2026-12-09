@@ -661,6 +661,7 @@ function shapeLoad(file,paint){return fetch(new URL('models/'+file,location.href
  paint(tris);frame()}).catch(()=>{})}
 const WHT=H('#f1f2f0');
 shapeLoad('reefer.bin',T=>{const g=new G();for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.12?C.dk:(cx>1.0&&cy>1.3)?C.gr2:(cy<1.34&&Math.abs(cz)>1.0)?C.gold:WHT);M.l_ref=mk(g)});
+shapeLoad('tent.bin',T=>{const g=new G(),cur=H('#eceeea'),ln=H('#d4d7d5');for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.12?C.dk:(cy<1.36&&Math.abs(cz)>1.0)?C.gold:cy>3.85?WHT:cur);M.l_tent=mk(g)});
 const CONTC={cont:C.gr,contg:C.gold,contb:C.blu,contw:H('#e4e6e3'),contr:C.red};
 shapeLoad('container.bin',T=>{for(const k in CONTC){const g=new G(),cc=CONTC[k];for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.35?C.dk:cc.map(v=>v*(.97+.06*((Math.floor(cx*2.4)&1)))));M['l_'+k]=mk(g)}});
 const TINT={tent:[C.gold,1],ref:[C.wh,0],cont:[C.gr,1],contg:[C.gr,1],contb:[C.wh,0],contw:[C.gold,1],contr:[C.gr,1]};
