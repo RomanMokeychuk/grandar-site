@@ -509,7 +509,7 @@ const pg=gl.createProgram();gl.attachShader(pg,sh(gl.VERTEX_SHADER,VS));gl.attac
 const A={p:gl.getAttribLocation(pg,'p'),n:gl.getAttribLocation(pg,'n'),c:gl.getAttribLocation(pg,'c')},U={};for(const k of['VP','M','E','L','BG','SH'])U[k]=gl.getUniformLocation(pg,k);
 const mk=g=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.a),gl.STATIC_DRAW);return{b,n:g.a.length/9}};
 const M={W:mk(W),S:mk(S),wh:mk(Wg),whs:mk(Ws),ship:mk(ship),crane:mk(crane),spr:mk(spreader),rmg:mk(rmg),rmgs:mk(RMGS),fk:mk(FK),fkf:mk(FKF),pal:mk(PAL),fks:mk(FKS),loco:mk(LOCO),trs:mk(TRS),trains:mk(TRAINS),tt:mk(TT)};
-for(const k in TR){M[k]=mk(TR[k]);M['t_'+k]=mk(TT2[k]);M['l_'+k]=mk(TL2[k])}WAG.forEach((g,i)=>M['w'+i]=mk(g));
+for(const k in TR){M[k]=mk(TR[k]);M['t_'+k]=mk(TT2[k]);M['l_'+k]=mk(TL2[k])}for(const k of['contg','contb','contw','contr']){M['t_'+k]=M.t_cont;M['l_'+k]=M.l_cont;M[k]=M.cont}WAG.forEach((g,i)=>M['w'+i]=mk(g));
 for(const k in A)gl.enableVertexAttribArray(A[k]);
 const bind=m=>{gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,36,0);gl.vertexAttribPointer(A.n,3,gl.FLOAT,false,36,12);gl.vertexAttribPointer(A.c,3,gl.FLOAT,false,36,24)};
 const mat=(x,y,z,a=0)=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,x,y,z,1])},I=mat(0,0,0);
@@ -549,7 +549,7 @@ new ResizeObserver(size).observe(cv);
 
 // ---------- dynamic actors
 const wrap=(v,a,b)=>a+((v-a)%(b-a)+(b-a))%(b-a);
-const LANE=[];{const ks=['tent','cont','ref','tent','cont','tent','ref','cont'];for(let l=0;l<2;l++)for(let i=0;i<9;i++)LANE.push({l,d:l===0,o:i*94+rnd()*30,k:l===1&&i%3===1?'jumbo':ks[(i+l*3)%ks.length]})}
+const LANE=[];{const ks=['tent','cont','ref','tent','contg','tent','ref','contb','contr','contw'];for(let l=0;l<2;l++)for(let i=0;i<9;i++)LANE.push({l,d:l===0,o:i*94+rnd()*30,k:l===1&&i%3===1?'jumbo':ks[(i+l*3)%ks.length]})}
 
 // docking trucks, like Emons: arrive from the highway, pass the dock, reverse the trailer into it, wait, pull out and leave
 function mkPath(P){const o=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];for(let k=0;k<12;k++){const t=k/12,t2=t*t,t3=t2*t;o.push([0,1].map(c=>.5*(2*p1[c]+(-p0[c]+p2[c])*t+(2*p0[c]-5*p1[c]+4*p2[c]-p3[c])*t2+(-p0[c]+3*p1[c]-3*p2[c]+p3[c])*t3)))}}o.push(P[P.length-1]);
@@ -561,7 +561,7 @@ const KR=12.5,KF=3.1,DZ=-21.5,bez=(a,b,c,d,u)=>[0,1].map(i=>(1-u)**3*a[i]+3*(1-u
 const AG=[4,8,13].map((d,i)=>{const xd=DOOR(d),stop=[xd+21,-9.5],
  A=mkPath([[WX-230,RZ1],[WX-58,RZ1],[WX-38,35.4],[WX-25,29],[WX-21,18],[WX-19,4],[WX-12,-3.5],[WX+2,-6.5],[xd+4,-6.8],[xd+14,-7.6],stop]),
  Dp=mkPath([[xd,DZ],[xd,-12],[xd+5,-6],[xd+16,-5],[WX+40,-5],[WX+52,-2],[WX+59,7],[WX+61,22],[WX+68,32.5],[WX+92,RZ1],[WX+260,RZ1]]),
- tA=A.len/6.5,tB=11,tC=9,tD=Dp.len/6.5;return{xd,A,Dp,tA,tB,tC,tD,T:tA+tB+tC+tD,off:i,ph:-1,K:null,F:null,R:null,k:['tent','ref','cont'][i]}});
+ tA=A.len/6.5,tB=11,tC=9,tD=Dp.len/6.5;return{xd,A,Dp,tA,tB,tC,tD,T:tA+tB+tC+tD,off:i,ph:-1,K:null,F:null,R:null,k:['tent','ref','contg'][i]}});
 function agent(g,t){const T=g.T,c=wrap(t+g.off*T/3,0,T);let ph,u;
  if(c<g.tA){ph=0;u=c/g.tA}else if(c<g.tA+g.tB){ph=1;u=(c-g.tA)/g.tB}else if(c<g.tA+g.tB+g.tC){ph=2;u=0}else{ph=3;u=(c-g.tA-g.tB-g.tC)/g.tD}
  if(ph===0){const s=g.A.len*(1-(1-u)**2),K=g.A.at(s),d=g.A.dir(s);if(g.ph!==0){g.R=[K[0]-d[0]*KR,K[1]-d[1]*KR]}g.K=K;g.F=[K[0]+d[0]*KF,K[1]+d[1]*KF];g.R=follow(K,g.R,KR)}
@@ -654,14 +654,16 @@ const TRK={ready:false},TQ=[];
   for(const[x,z,ry,tn,ta]of TQ){gl.uniformMatrix4fv(u.M,false,mat(x,0,z,ry));gl.uniform3fv(u.TN,tn);gl.uniform1f(u.TA,ta);gl.drawElements(gl.TRIANGLES,TRK.ni,gl.UNSIGNED_SHORT,0)}
   for(let i=0;i<6;i++)gl.disableVertexAttribArray(i);gl.useProgram(pg);for(const k in A)gl.enableVertexAttribArray(A[k]);TQ.length=0}})();
 
-// ---------- reefer trailer (Hunyuan3D shape, coloured here by region): replaces the box-built reefer trailer once loaded
-fetch(new URL('models/reefer.bin',location.href)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{
- const dv=new DataView(buf),nv=dv.getUint32(0,true),ni=dv.getUint32(4,true),P=new Int16Array(buf,8,nv*3),IX=new Uint16Array(buf,8+nv*6+((8+nv*6)%4?2:0),ni),g=new G(),V=i=>[P[i*3]/1000,P[i*3+1]/1000,P[i*3+2]/1000];
- const WHT=H('#f1f2f0'),STR=C.gold,UNIT=C.gr2,DK=C.dk;
- for(let t=0;t<ni;t+=3){const a=V(IX[t]),b=V(IX[t+1]),c=V(IX[t+2]),cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3,cz=(a[2]+b[2]+c[2])/3;
-  const col=cy<1.12?DK:(cx>1.0&&cy>1.3)?UNIT:(cy<1.34&&Math.abs(cz)>1.0)?STR:WHT;g.poly(a,b,c,col)}
- M.l_ref=mk(g);frame()}).catch(()=>{});
-const TINT={tent:[C.gold,1],ref:[C.wh,0],cont:[C.gr,1]};
+// ---------- trailers from Hunyuan3D shapes, coloured here by region; they replace the box-built trailers once loaded
+function shapeLoad(file,paint){return fetch(new URL('models/'+file,location.href)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{
+ const dv=new DataView(buf),nv=dv.getUint32(0,true),ni=dv.getUint32(4,true),P=new Int16Array(buf,8,nv*3),o=8+nv*6,IX=new Uint16Array(buf,o+(o%4?4-o%4:0),ni),V=i=>[P[i*3]/1000,P[i*3+1]/1000,P[i*3+2]/1000];
+ const tris=[];for(let t=0;t<ni;t+=3){const a=V(IX[t]),b=V(IX[t+1]),c=V(IX[t+2]);tris.push([a,b,c,(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3])}
+ paint(tris);frame()}).catch(()=>{})}
+const WHT=H('#f1f2f0');
+shapeLoad('reefer.bin',T=>{const g=new G();for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.12?C.dk:(cx>1.0&&cy>1.3)?C.gr2:(cy<1.34&&Math.abs(cz)>1.0)?C.gold:WHT);M.l_ref=mk(g)});
+const CONTC={cont:C.gr,contg:C.gold,contb:C.blu,contw:H('#e4e6e3'),contr:C.red};
+shapeLoad('container.bin',T=>{for(const k in CONTC){const g=new G(),cc=CONTC[k];for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.35?C.dk:cc.map(v=>v*(.97+.06*((Math.floor(cx*2.4)&1)))));M['l_'+k]=mk(g)}});
+const TINT={tent:[C.gold,1],ref:[C.wh,0],cont:[C.gr,1],contg:[C.gr,1],contb:[C.wh,0],contw:[C.gold,1],contr:[C.gr,1]};
 function rig(k,x,z,a1,a2){draw(M['l_'+k],x,0,z,a2);if(TRK.ready){const t=TINT[k];TQ.push([x,z,a1,t[0],t[1]])}else draw(M['t_'+k],x,0,z,a1)}
 function rigC(k,cx,cz,a){rig(k,cx+Math.cos(a)*KP,cz-Math.sin(a)*KP,a,a)}
 // ---------- road train (Jumbo / сцепка): rigid truck with a 7.7 m body + centre-axle drawbar trailer. Origin = hitch point, front = +x.
