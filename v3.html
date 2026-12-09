@@ -6,6 +6,7 @@
 <meta name="description" content="GRANDAR — експедитор з Одеси. Море, залізниця, авто, митниця та склад: з Азії в Україну та Європу.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/fontawesome.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/brands.min.css">
 <script>(function(){var r=document.documentElement,m=matchMedia('(prefers-reduced-motion: reduce)').matches,o=null;try{o=localStorage.getItem('grandar-motion')}catch(e){}if(m&&o!=='1')r.classList.add('calm')})()</script>
 <style>
@@ -248,7 +249,7 @@ size();addEventListener('resize',size);
 const cy=$('cyfry'),tw=$('tw'),up=$('up');let gv=false;new IntersectionObserver(e=>gv=e[0].isIntersecting).observe(cy);
 function tick(t){t/=1000;
  if(!hold&&!calm){const k=(performance.now()-ht0)/D;bar.style.width=((hi+cl(k))/ht.length*100)+'%';if(k>=1)setT((hi+1)%ht.length)}else bar.style.width=((hi+1)/ht.length*100)+'%';
- if(gv){const r=cy.getBoundingClientRect(),p=cl((innerHeight-r.top)/(innerHeight+r.height));globe(-.6+p*1.6+(calm?0:t*.03),calm?0:t)}
+ if(gv){const r=cy.getBoundingClientRect(),p=cl((innerHeight-r.top)/(innerHeight+r.height));globe(-1.75+p*.9+(calm?0:t*.03),calm?0:t)}
  const r2=tw.getBoundingClientRect();tw.style.setProperty('--tx',calm?'0px':(cl((r2.top)/innerHeight,-1,1)*120)+'px');
  up.classList.toggle('on',scrollY>innerHeight);
  if(!calm)requestAnimationFrame(tick)}
