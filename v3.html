@@ -653,6 +653,14 @@ const TRK={ready:false},TQ=[];
   gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform3fv(u.E,e);{const l=Math.hypot(...SUN);gl.uniform3fv(u.L,SUN.map(v=>v/l))}gl.uniform3fv(u.BG,BG);
   for(const[x,z,ry,tn,ta]of TQ){gl.uniformMatrix4fv(u.M,false,mat(x,0,z,ry));gl.uniform3fv(u.TN,tn);gl.uniform1f(u.TA,ta);gl.drawElements(gl.TRIANGLES,TRK.ni,gl.UNSIGNED_SHORT,0)}
   for(let i=0;i<6;i++)gl.disableVertexAttribArray(i);gl.useProgram(pg);for(const k in A)gl.enableVertexAttribArray(A[k]);TQ.length=0}})();
+
+// ---------- reefer trailer (Hunyuan3D shape, coloured here by region): replaces the box-built reefer trailer once loaded
+fetch(new URL('models/reefer.bin',location.href)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{
+ const dv=new DataView(buf),nv=dv.getUint32(0,true),ni=dv.getUint32(4,true),P=new Int16Array(buf,8,nv*3),IX=new Uint16Array(buf,8+nv*6+((8+nv*6)%4?2:0),ni),g=new G(),V=i=>[P[i*3]/1000,P[i*3+1]/1000,P[i*3+2]/1000];
+ const WHT=H('#f1f2f0'),STR=C.gold,UNIT=C.gr2,DK=C.dk;
+ for(let t=0;t<ni;t+=3){const a=V(IX[t]),b=V(IX[t+1]),c=V(IX[t+2]),cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3,cz=(a[2]+b[2]+c[2])/3;
+  const col=cy<1.12?DK:(cx>1.0&&cy>1.3)?UNIT:(cy<1.34&&Math.abs(cz)>1.0)?STR:WHT;g.poly(a,b,c,col)}
+ M.l_ref=mk(g);frame()}).catch(()=>{});
 const TINT={tent:[C.gold,1],ref:[C.wh,0],cont:[C.gr,1]};
 function rig(k,x,z,a1,a2){draw(M['l_'+k],x,0,z,a2);if(TRK.ready){const t=TINT[k];TQ.push([x,z,a1,t[0],t[1]])}else draw(M['t_'+k],x,0,z,a1)}
 function rigC(k,cx,cz,a){rig(k,cx+Math.cos(a)*KP,cz-Math.sin(a)*KP,a,a)}
