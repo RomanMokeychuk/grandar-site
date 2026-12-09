@@ -354,7 +354,7 @@ W.flat(-900,-700,900,700,0,C.gnd);
 W.flat(-900,-700,-175,-58,-.6,C.water);
 W.box(-537.5,-2,-50,725,2.02,16,C.lg);                                   // quay wall + apron
 W.flat(-900,-42,-175,8,.02,C.asp);W.flat(-190,-36,-70,8,.02,C.asp);        // port & rail yards
-W.flat(-42,-34,44,10,.02,C.asp);W.flat(95,-26,170,26,.02,C.asp);W.flat(195,-36,352,8,.02,C.asp);
+W.flat(-42,-34,44,10,.02,C.asp);W.flat(95,-26,170,26,.02,C.asp);W.flat(195,-36,352,8,.02,H('#aeb3b3'));
 W.flat(-900,32,900,45,.03,C.road);                                        // highway
 for(let x=-900;x<900;x+=9)W.flat(x,38.35,x+4.5,38.65,.05,C.wh);
 W.flat(-900,32.2,900,32.45,.05,C.wh);W.flat(-900,44.55,900,44.8,.05,C.wh);
@@ -422,8 +422,30 @@ Wg.box(WX-8,5.4,-9.96,62,6.6,.12,C.gold);
  Wg.box(x1+1.4,0,-14,2.8,4.4,4.6,C.gold,C.gold);Wg.box(x1+2.81,0,-14,.04,3,2,C.glass);Wg.box(x1+1.4,4.4,-14,3,.2,4.8,C.gold2);shadowBox(Ws,x1+1.4,-14,2.8,4.6,4.4);
  for(const s of[-1,1])Wg.box(x1+4,0,-14+s*3.4,.6,.5,.6,C.lg);
  office(x0-14,-30+WZ,12,12,9)})();
-const DOOR=i=>WX-45+6.2*i,wParked=[0,2,6,10,15].map((d,i)=>({x:DOOR(d),z:-25.8,k:i%3===1?'ref':'tent'}));wParked[2].k='jumbo';wParked[4].k='jumbo';wParked[0].k='tent';wParked[1].k='ref';wParked[3].k='tentk';wParked.forEach((p,i)=>p.cab=[CABS[0],CABS[4],CABS[1],CABS[3],CABS[2]][i]);
+const DOOR=i=>WX-45+6.2*i,wParked=[0,2,6,10,11].map((d,i)=>({x:DOOR(d),z:-25.8,k:i%3===1?'ref':'tent'}));wParked[2].k='jumbo';wParked[4].k='jumbo';wParked[0].k='tent';wParked[1].k='ref';wParked[3].k='tentk';wParked.forEach((p,i)=>p.cab=[CABS[0],CABS[4],CABS[1],CABS[3],CABS[2]][i]);
 
+
+// ---------- yard details like Emons: parking lines at the docks, a dock-level walkway with a railed ramp, a plaza and a curved path to the office entrance
+function bar(g,a,b,t,col){const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1,nx=-dz/l*t,nz=dx/l*t;
+ g.poly([a[0]-nx,a[1],a[2]-nz],[b[0]-nx,b[1],b[2]-nz],[b[0]+nx,b[1],b[2]+nz],col);g.poly([a[0]-nx,a[1],a[2]-nz],[b[0]+nx,b[1],b[2]+nz],[a[0]+nx,a[1],a[2]+nz],col);
+ g.poly([a[0],a[1]-t,a[2]],[b[0],b[1]-t,b[2]],[b[0],b[1]+t,b[2]],col);g.poly([a[0],a[1]-t,a[2]],[b[0],b[1]+t,b[2]],[a[0],a[1]+t,a[2]],col)}
+function railing(g,a,b,h=1.05){const RL=H('#d9dcdb'),n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[2]-a[2])/1.6));
+ for(let i=0;i<=n;i++){const k=i/n,x=a[0]+(b[0]-a[0])*k,y=a[1]+(b[1]-a[1])*k,z=a[2]+(b[2]-a[2])*k;g.box(x,y,z,.07,h,.07,RL)}
+ bar(g,[a[0],a[1]+h,a[2]],[b[0],b[1]+h,b[2]],.035,RL);bar(g,[a[0],a[1]+h*.5,a[2]],[b[0],b[1]+h*.5,b[2]],.025,RL)}
+(function(){const WH2=H('#f4f5f3'),CONC=H('#dfe1df'),CURB=H('#f7f8f6'),wz=WZ-10;
+ // parking lines between dock doors and a lane line in front of the trucks
+ for(let i=0;i<=15;i++){const x=DOOR(i)-3.1;W.flat(x-.09,wz+1.6,x+.09,wz+19,.04,WH2)}
+ W.flat(DOOR(0)-3.1,wz+20.5,DOOR(15)+3.1,wz+20.75,.04,WH2);
+ // walkway at dock level in front of the two east docks, a ramp down into the yard, railings
+ const x0=DOOR(14)-3.2,x1=WX+50,h=1.2;W.box((x0+x1)/2,0,wz+1.3,x1-x0,h,2.6,CONC,WH2);shadowBox(S,(x0+x1)/2,wz+1.3,x1-x0,2.6,h);
+ const rx=x0+2.2;W.poly([rx-1.2,h,wz+2.6],[rx+1.2,h,wz+2.6],[rx+1.2,0.02,wz+13],CONC);W.poly([rx-1.2,h,wz+2.6],[rx+1.2,.02,wz+13],[rx-1.2,.02,wz+13],CONC);
+ for(const s of[-1,1])W.poly([rx+s*1.2,h,wz+2.6],[rx+s*1.2,0,wz+2.6],[rx+s*1.2,0,wz+13],CONC.map(v=>v*.9));
+ railing(W,[x0,h,wz+2.55],[rx-1.25,h,wz+2.55]);railing(W,[rx+1.25,h,wz+2.55],[x1,h,wz+2.55]);railing(W,[rx-1.25,h,wz+2.6],[rx-1.25,0,wz+13]);railing(W,[rx+1.25,h,wz+2.6],[rx+1.25,0,wz+13]);
+ // plaza by the office entrance and a curved path with curbs down to the yard
+ W.flat(WX+50,WZ-36,WX+92,wz+8,.03,CONC);
+ const ccx=WX+46,ccz=wz+40,seg=28,q=(r,a,y)=>[ccx+r*Math.sin(a),y,ccz-r*Math.cos(a)];
+ for(let i=0;i<seg;i++){const a0=i/seg*Math.PI/2,a1=(i+1)/seg*Math.PI/2;for(const[r0,r1,col,y]of[[25,30,CONC,.035],[24.7,25,CURB,.045],[30,30.3,CURB,.045]]){W.poly(q(r0,a0,y),q(r1,a1,y),q(r1,a0,y),col);W.poly(q(r0,a0,y),q(r0,a1,y),q(r1,a1,y),col)}}
+})();
 // low-poly trees (faceted icosahedron crowns) and people
 const ICO=(()=>{const t=(1+Math.sqrt(5))/2,v=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]],f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];return{v:v.map(p=>{const l=Math.hypot(...p);return p.map(q=>q/l)}),f}})();
 // trees and bushes from Kenney Nature Kit (CC0), decoded from compact arrays in KM
@@ -438,6 +460,7 @@ function person(g,x,z){const c=pick([C.dk,C.gr,C.blu]);g.box(x,0,z,.32,.85,.22,C
 for(let x=-600;x<600;x+=15+rnd()*14){for(const z of[50+rnd()*6,62+rnd()*18]){if(x>CX-30&&x<CX+30&&z<60)continue;tree(W,S,x+rnd()*4,z,5+rnd()*4)}}
 for(let i=0;i<70;i++){const x=-170+rnd()*560,z=-44-rnd()*60;if(x>WX-78&&x<WX+84&&z>-80)continue;tree(W,S,x,z,5+rnd()*4)}
 for(const[x,z]of[[WX+40,-74],[WX+44,-72],[WX-60,-44],[WX-64,-40],[WX-58,-30],[WX+80,-32],[WX+84,-28],[WX-66,4],[WX-60,8],[WX-48,6],[WX+22,8],[WX+30,6],[WX+76,4],[WX+84,8],[WX+92,-6]])tree(W,S,x,z,5.5+rnd()*2);
+for(const[x,z]of[[WX+56,-30],[WX+62,-27],[WX+70,-31],[WX+66,-20],[WX+78,-24],[WX+58,-12],[WX+86,-14],[WX+74,-6],[WX+60,0],[WX+90,-2],[WX+82,8],[WX+52,10],[WX+40,14],[WX+96,14],[WX+70,16]])tree(W,S,x+rnd()*2,z+rnd()*2,5.5+rnd()*2.5);
 for(const[x,z]of[[WX-30,-11],[WX-29,-10.4],[WX+58,-30],[CX-12,38.5],[CX+5,44],[CX+3,52],[DX-30,-16],[DX-28,-15.5],[DX+30,-2],[PX+30,-38],[PX-10,-40],[RX+58,-4],[RX+70,-17]])person(W,x+rnd(),z+rnd());
 
 // ---------- vehicles (local frame: front to +x, y up)
@@ -520,7 +543,7 @@ const BG=H('#eef0ee');gl.clearColor(...BG,1);gl.enable(gl.DEPTH_TEST);gl.uniform
 {const l=Math.hypot(...SUN);gl.uniform3fv(U.L,SUN.map(v=>v/l))}
 
 // ---------- camera views per hero tab: target, distance, yaw, pitch
-const VIEWS=[{t:[WX+2,2,-22],d:245,y:.6,p:.6},{t:[WX,3,-52],d:150,y:.42,p:.82},{t:[PX+12,6,-58],d:370,y:.62,p:.58},{t:[RX+12,4,6],d:240,y:-.55,p:.55},{t:[CX,3,36],d:175,y:-.62,p:.55}];
+const VIEWS=[{t:[WX+40,2,-30],d:150,y:.66,p:.6},{t:[WX,3,-52],d:150,y:.42,p:.82},{t:[PX+12,6,-58],d:370,y:.62,p:.58},{t:[RX+12,4,6],d:240,y:-.55,p:.55},{t:[CX,3,36],d:175,y:-.62,p:.55}];
 // hotspots: position, title, tags, text, "at a glance" rows, link
 const T=(p,t,x,h,bt,tags=[],rows=[])=>({p,t,x,h,bt,tags,rows});
 const HS=[
