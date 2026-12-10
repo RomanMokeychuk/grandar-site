@@ -3,7 +3,7 @@
 #  * an identical truck (A) drives in from outside the frame and parks exactly where D stood -> frame 300 == frame 1;
 #  * the truck at the dock is parked, road traffic outside the yard is removed, the camera holds still,
 #    so the clip loops without any jump. Run once; the file is saved.
-TRACTOR, TRAILER, DECAL = 'tractor_3', 'obj_53_7', 'logo_4'     # the white reefer with the gold tractor
+TRACTOR, TRAILER,      # the white reefer with the gold tractor
 DOCKED = ('tractor_4', 'obj_28_8', 'logo_5')                       # the container truck leaving the dock -> parked
 L_TRAILER = 8.0          # kingpin -> trailer axles (m)
 V_MAX_D = 9.0            # top speed of the leaving truck, m/s (it is raised automatically if needed)
@@ -14,8 +14,15 @@ from mathutils import Vector, Matrix
 from bpy_extras.object_utils import world_to_camera_view
 sc = bpy.context.scene; cam = sc.camera
 F0, F1 = 1, 300; sc.frame_start, sc.frame_end = F0, F1; FPS = sc.render.fps or 25
-tr, tl, dc = (bpy.data.objects.get(n) for n in (TRACTOR, TRAILER, DECAL))
+tr, tl = (bpy.data.objects.get(n) for n in (TRACTOR, TRAILER))
 assert tr and tl, 'truck objects not found: %s %s' % (TRACTOR, TRAILER)
+sc.frame_set(F0); bpy.context.view_layer.update()
+def decal_of(trailer):   # the logo panel that rides on a trailer (same position and turn every frame)
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and o.name.startswith('logo') and not o.name.endswith('_arrive') and \
+           (o.matrix_world.translation - trailer.matrix_world.translation).length < 0.02 and \
+           abs(o.matrix_world[0][0] - trailer.matrix_world[0][0]) < 1e-3: return o
+dc = decal_of(tl)
 moving = [o for o in (tr, tl, dc) if o]
 
 # ---- 1. camera holds still (pose of frame 1), so the loop has no jump
@@ -42,8 +49,9 @@ def is_moving(o):
 skip = set(moving) | {cam}
 yl = bpy.data.collections.get('yard_life')
 if yl: skip |= set(yl.all_objects)
-for n in DOCKED:
-    o = bpy.data.objects.get(n)
+t4l = bpy.data.objects.get(DOCKED[1]); t4d = decal_of(t4l) if t4l else None
+DOCKED_OBJ = [bpy.data.objects.get(DOCKED[0]), t4l, t4d]
+for o in DOCKED_OBJ:
     if not o: continue
     sc.frame_set(F0); m = o.matrix_world.copy()
     o.animation_data_clear(); o.matrix_world = m; o.hide_render = False; o.hide_viewport = False; skip.add(o)
@@ -52,8 +60,7 @@ t4 = bpy.data.objects.get(DOCKED[0])
 if t4:
     fwd = Vector((t4.matrix_world[0][0], t4.matrix_world[1][0], 0)).normalized()
     back = max(0.0, (21.5 - t4.matrix_world.translation.y) / -fwd.y) if abs(fwd.y) > 0.5 else 0.0
-    for n in DOCKED:
-        o = bpy.data.objects.get(n)
+    for o in DOCKED_OBJ:
         if o: o.location -= fwd * back
 removed = 0
 for o in bpy.data.objects:
