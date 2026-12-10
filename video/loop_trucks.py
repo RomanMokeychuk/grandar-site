@@ -14,9 +14,19 @@ from mathutils import Vector, Matrix
 from bpy_extras.object_utils import world_to_camera_view
 sc = bpy.context.scene; cam = sc.camera
 F0, F1 = 1, 300; sc.frame_start, sc.frame_end = F0, F1; FPS = sc.render.fps or 25
-tr, tl = (bpy.data.objects.get(n) for n in (TRACTOR, TRAILER))
-assert tr and tl, 'truck objects not found: %s %s' % (TRACTOR, TRAILER)
 sc.frame_set(F0); bpy.context.view_layer.update()
+def find_truck(xy):   # tractor + trailer standing at this spot at frame 1 (names differ between builds)
+    c = Vector(xy); best = []
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or o.name.endswith('_arrive') or o.name.startswith('logo'): continue
+        if (Vector((o.matrix_world.translation.x, o.matrix_world.translation.y)) - c).length < 0.3: best.append(o)
+    trc = [o for o in best if o.data.name.startswith('tractor') or any(m and m.name.startswith('GD_tractor') for m in o.data.materials)]
+    tlc = [o for o in best if o not in trc]
+    return (trc[0] if trc else None), (max(tlc, key=lambda o: max(o.dimensions)) if tlc else None)
+tr, tl = bpy.data.objects.get(TRACTOR), bpy.data.objects.get(TRAILER)
+if not (tr and tl): tr, tl = find_truck((280.88, 7.65))
+assert tr and tl, 'truck objects not found near (280.9, 7.7)'
+print('[grandar] leaving truck:', tr.name, tl.name)
 def decal_of(trailer):   # the logo panel that rides on a trailer (same position and turn every frame)
     for o in bpy.data.objects:
         if o.type == 'MESH' and o.name.startswith('logo') and not o.name.endswith('_arrive') and \
@@ -49,14 +59,15 @@ def is_moving(o):
 skip = set(moving) | {cam}
 yl = bpy.data.collections.get('yard_life')
 if yl: skip |= set(yl.all_objects)
-t4l = bpy.data.objects.get(DOCKED[1]); t4d = decal_of(t4l) if t4l else None
-DOCKED_OBJ = [bpy.data.objects.get(DOCKED[0]), t4l, t4d]
+t4, t4l = bpy.data.objects.get(DOCKED[0]), bpy.data.objects.get(DOCKED[1])
+if not (t4 and t4l): t4, t4l = find_truck((297.54, 20.08))
+t4d = decal_of(t4l) if t4l else None
+DOCKED_OBJ = [t4, t4l, t4d]
 for o in DOCKED_OBJ:
     if not o: continue
     sc.frame_set(F0); m = o.matrix_world.copy()
     o.animation_data_clear(); o.matrix_world = m; o.hide_render = False; o.hide_viewport = False; skip.add(o)
 # push the docked truck back against the dock (it had already started to pull out)
-t4 = bpy.data.objects.get(DOCKED[0])
 if t4:
     fwd = Vector((t4.matrix_world[0][0], t4.matrix_world[1][0], 0)).normalized()
     back = max(0.0, (21.5 - t4.matrix_world.translation.y) / -fwd.y) if abs(fwd.y) > 0.5 else 0.0
