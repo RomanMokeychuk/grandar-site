@@ -1,0 +1,31 @@
+# Render an uploaded GRANDAR .blend in Colab: Cycles on the GPU, video out.
+import bpy, sys, os
+A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+opt = dict(a.split('=', 1) for a in A if '=' in a)
+sc = bpy.context.scene
+sc.render.engine = 'CYCLES'; c = sc.cycles
+c.samples = int(opt.get('samples', 64)); c.use_denoising = True
+try: c.denoiser = 'OPTIX'
+except Exception: pass
+pr = bpy.context.preferences.addons['cycles'].preferences
+for dt in ('OPTIX', 'CUDA'):
+    try:
+        pr.compute_device_type = dt; pr.get_devices()
+        if any(d.type == dt for d in pr.devices):
+            for d in pr.devices: d.use = d.type == dt
+            c.device = 'GPU'; print('[grandar] GPU', dt); break
+    except Exception: pass
+rx = int(opt.get('res', 1920)); sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = rx, rx * 9 // 16, 100
+if 'frames' in opt: a, b = opt['frames'].split('-'); sc.frame_start, sc.frame_end = int(a), int(b)
+ims = sc.render.image_settings
+try: ims.media_type = 'VIDEO'
+except Exception: pass
+ims.file_format = 'FFMPEG'; f = sc.render.ffmpeg; f.format = 'MPEG4'; f.codec = 'H264'; f.constant_rate_factor = 'HIGH'; f.gopsize = 25
+sc.render.filepath = '/content/grandar_hero.mp4'
+missing = [i.filepath for i in bpy.data.images if i.source == 'FILE' and not i.packed_file and not os.path.exists(bpy.path.abspath(i.filepath))]
+if missing: print('[grandar] WARNING missing textures (pack them in Blender: File > External Data > Pack Resources):', missing)
+if opt.get('still'):
+    sc.frame_set(int(opt['still'])); ims.file_format = 'PNG'; sc.render.filepath = '/content/preview.png'; bpy.ops.render.render(write_still=True)
+else:
+    bpy.ops.render.render(animation=True)
+print('[grandar] done')
