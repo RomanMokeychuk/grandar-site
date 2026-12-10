@@ -28,7 +28,7 @@ for f0 in bm.faces:
     cc = (lo + hi) / 2
     if (Vector((cc.x, cc.y, 0)) - Vector((300, 40, 0))).length > 130: continue   # far trees keep their old crowns
     crowns.append((cc, hi - lo)); drop += isl
-bmesh.ops.delete(bm, geom=drop, context='FACES_ONLY'); bm.to_mesh(me); bm.free(); me.update()
+bmesh.ops.delete(bm, geom=drop, context='FACES'); bm.to_mesh(me); bm.free(); me.update()
 if crowns: src['crowns'] = [x for c, sz in crowns for x in (*c, *sz)]          # remember crowns, so the script can be run again
 elif 'crowns' in src:
     q = list(src['crowns']); crowns = [(Vector(q[i:i + 3]), Vector(q[i + 3:i + 6])) for i in range(0, len(q), 6)]
