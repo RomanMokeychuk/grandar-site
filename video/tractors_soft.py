@@ -1,5 +1,5 @@
 # Softer tractors: champagne gold instead of deep gold, light metallic. Tune the 3 values and run again.
-GOLD = '#d2b277'      # cab colour for the gold tractors (e.g. '#c9a35a' deeper, '#ddc69a' lighter)
+GOLD = '#cea764'      # cab colour for the gold tractors (e.g. '#c9a35a' deeper, '#ddc69a' lighter)
 METAL = 0.35          # 0 = plain paint, 1 = full metal
 ROUGH = 0.3           # 0.1 glossy mirror ... 0.4 soft satin
 import bpy
