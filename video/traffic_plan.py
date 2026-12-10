@@ -138,12 +138,9 @@ def build(visible, log=print):
     park = P - moving
     dock = A + S + Rv + hold(Rv[-1], park) + D
     log('[grandar] dock truck: arrive %.1fs, back in %.1fs, parked %.1fs, leave %.1fs (speed x%.2f)' % (len(A) / FPS, len(Rv) / FPS, park / FPS, len(D) / FPS, k))
-    for k2 in (1.0, 1.15, 1.3, 1.5):
-        A2, D2 = reefer_cycle(visible, k2)
-        if len(A2) + len(D2) + 25 <= P: break
-    park2 = P - len(A2) - len(D2)
-    reefer = A2 + hold(A2[-1], park2) + D2
-    log('[grandar] reefer: arrive %.1fs, parked %.1fs, leave %.1fs' % (len(A2) / FPS, park2 / FPS, len(D2) / FPS))
+    # the white reefer just stands parked in the yard for the whole clip
+    reefer = hold({'x': SPOT[0], 'y': SPOT[1], 'h': 0.0, 't': 0.0, 'st': 0.0, 'sp': 0.0}, P)
+    log('[grandar] reefer: parked in the yard')
     return dock, reefer
 
 def rects(p, tr_len=14.4, tr_front=1.2):

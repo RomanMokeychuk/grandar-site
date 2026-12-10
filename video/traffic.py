@@ -139,12 +139,9 @@ def build(visible, log=print):
     park = P - moving
     dock = A + S + Rv + hold(Rv[-1], park) + D
     log('[grandar] dock truck: arrive %.1fs, back in %.1fs, parked %.1fs, leave %.1fs (speed x%.2f)' % (len(A) / FPS, len(Rv) / FPS, park / FPS, len(D) / FPS, k))
-    for k2 in (1.0, 1.15, 1.3, 1.5):
-        A2, D2 = reefer_cycle(visible, k2)
-        if len(A2) + len(D2) + 25 <= P: break
-    park2 = P - len(A2) - len(D2)
-    reefer = A2 + hold(A2[-1], park2) + D2
-    log('[grandar] reefer: arrive %.1fs, parked %.1fs, leave %.1fs' % (len(A2) / FPS, park2 / FPS, len(D2) / FPS))
+    # the white reefer just stands parked in the yard for the whole clip
+    reefer = hold({'x': SPOT[0], 'y': SPOT[1], 'h': 0.0, 't': 0.0, 'st': 0.0, 'sp': 0.0}, P)
+    log('[grandar] reefer: parked in the yard')
     return dock, reefer
 
 def rects(p, tr_len=14.4, tr_front=1.2):
@@ -197,7 +194,7 @@ def schedule(dock, reefer, visible, log=print):
 # Yard traffic for a seamless 32-second loop (800 frames):
 #  * the container truck comes in by the left driveway, drives along the docks, stops, BACKS INTO ITS DOCK
 #    (the trailer swings like a real semi-trailer), stays, pulls out and leaves the frame; then the next one comes;
-#  * the white reefer comes in from the left, parks in the yard, stays and leaves the frame; then the next one comes;
+#  * the white reefer stands parked in the yard;
 #  * front wheels of both tractors steer and roll; trailers follow their tractor like real ones;
 #  * everything else that used to move is removed, the camera holds still. Run once; the file is saved.
 import bpy, math
@@ -274,7 +271,7 @@ def visible(p, margin=0.03):
                     if d > 0 and -margin < u < 1 + margin and -margin < v < 1 + margin: return True
     return False
 dock, reefer = build(visible)
-off = schedule(dock, reefer, visible)
+off = 0
 
 # ---- steerable front wheels: cut them out of each moving tractor (its own copy of the mesh)
 import bmesh
@@ -328,7 +325,8 @@ def split_front_wheels(tr):
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     bm.to_mesh(tr.data); bm.free()
     return out
-WD, WR = split_front_wheels(DTR), split_front_wheels(RTR)
+WD = split_front_wheels(DTR); WR = []
+if RTR.get('gd_mesh0') and RTR['gd_mesh0'] in bpy.data.meshes: RTR.data = bpy.data.meshes[RTR['gd_mesh0']]   # parked reefer keeps its whole tractor
 print('[grandar] steerable front wheels:', len(WD), '+', len(WR))
 
 # ---- keyframes

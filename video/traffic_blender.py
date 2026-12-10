@@ -3,7 +3,7 @@
 # Yard traffic for a seamless 32-second loop (800 frames):
 #  * the container truck comes in by the left driveway, drives along the docks, stops, BACKS INTO ITS DOCK
 #    (the trailer swings like a real semi-trailer), stays, pulls out and leaves the frame; then the next one comes;
-#  * the white reefer comes in from the left, parks in the yard, stays and leaves the frame; then the next one comes;
+#  * the white reefer stands parked in the yard;
 #  * front wheels of both tractors steer and roll; trailers follow their tractor like real ones;
 #  * everything else that used to move is removed, the camera holds still. Run once; the file is saved.
 import bpy, math
@@ -80,7 +80,7 @@ def visible(p, margin=0.03):
                     if d > 0 and -margin < u < 1 + margin and -margin < v < 1 + margin: return True
     return False
 dock, reefer = build(visible)
-off = schedule(dock, reefer, visible)
+off = 0
 
 # ---- steerable front wheels: cut them out of each moving tractor (its own copy of the mesh)
 import bmesh
@@ -134,7 +134,8 @@ def split_front_wheels(tr):
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     bm.to_mesh(tr.data); bm.free()
     return out
-WD, WR = split_front_wheels(DTR), split_front_wheels(RTR)
+WD = split_front_wheels(DTR); WR = []
+if RTR.get('gd_mesh0') and RTR['gd_mesh0'] in bpy.data.meshes: RTR.data = bpy.data.meshes[RTR['gd_mesh0']]   # parked reefer keeps its whole tractor
 print('[grandar] steerable front wheels:', len(WD), '+', len(WR))
 
 # ---- keyframes
