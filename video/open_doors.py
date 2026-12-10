@@ -11,12 +11,26 @@ o = bpy.context.active_object
 for x in [x for x in bpy.data.objects if x.get('gd_door')]: bpy.data.objects.remove(x)
 if REMOVE_ONLY: raise SystemExit(print('[grandar] all doors removed'))
 assert o and o.type == 'MESH', 'Select the trailer body first'
+def wbox(x):
+    P = [x.matrix_world @ Vector(v) for v in x.bound_box]
+    return Vector([min(p[i] for p in P) for i in range(3)]), Vector([max(p[i] for p in P) for i in range(3)])
+if min(o.dimensions) < 0.3:   # clicked a flat logo panel: take the trailer body around it
+    c = sum(wbox(o), Vector()) / 2
+    cand = [x for x in bpy.context.visible_objects if x.type == 'MESH' and x is not o and 1 < max(x.dimensions) < 30 and min(x.dimensions) > 0.5
+            and all(wbox(x)[0][i] - .3 <= c[i] <= wbox(x)[1][i] + .3 for i in range(3))]
+    assert cand, 'Could not find the trailer - click the trailer body'
+    o = max(cand, key=lambda x: x.dimensions.x * x.dimensions.y * x.dimensions.z)
+    print('[grandar] using', o.name)
 assert max(o.dimensions) < 30, 'This is not a trailer (%s) - click the trailer body itself' % o.name
 bb = [Vector(v) for v in o.bound_box]
 mn = Vector((min(v.x for v in bb), min(v.y for v in bb), min(v.z for v in bb))); mx = Vector((max(v.x for v in bb), max(v.y for v in bb), max(v.z for v in bb)))
 size = mx - mn
 ax = 0 if size.x >= size.y else 1; side = 1 - ax          # long axis and the cross axis (local)
-if END == 0:   # auto: rear = the end farther from the nearest tractor
+if END == 0:   # auto 1: the wheels sit at the rear of a trailer (the front rests on the tractor)
+    low = [v.co[ax] for v in o.data.vertices if v.co.z < mn.z + size.z * 0.18]
+    if low and (max(low) - min(low)) < size[ax] * 0.6:
+        END = 1 if sum(low) / len(low) > (mn[ax] + mx[ax]) / 2 else -1
+if END == 0:   # auto 2: rear = the end farther from the nearest tractor
     tr = [x for x in bpy.data.objects if x.type == 'MESH' and x is not o and any(m and m.name.startswith('GD_tractor') for m in x.data.materials)]
     def ctr(x): return x.matrix_world @ (sum((Vector(v) for v in x.bound_box), Vector()) / 8)
     ends = []
