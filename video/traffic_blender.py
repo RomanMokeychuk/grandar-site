@@ -26,8 +26,15 @@ def find_truck(xy, role):
     if tagged:
         return (next((o for o in tagged if o.get('gd_part') == 'tractor'), None), next((o for o in tagged if o.get('gd_part') == 'trailer'), None),
                 [o for o in tagged if o.get('gd_part') == 'decal'])
-    c = Vector(xy); near = [o for o in bpy.data.objects if o.type == 'MESH' and
-                           (Vector((o.matrix_world.translation.x, o.matrix_world.translation.y)) - c).length < 0.3]
+    c = Vector(xy); near = []
+    for tol in (0.3, 1.0, 2.0):     # an earlier script may have pushed the truck back against the dock a little
+        near = [o for o in bpy.data.objects if o.type == 'MESH' and not o.get('gd_role') and not o.hide_render and
+                (Vector((o.matrix_world.translation.x, o.matrix_world.translation.y)) - c).length < tol]
+        if any(is_tractor(o) for o in near): break
+    tr0 = next((o for o in near if is_tractor(o)), None)
+    if tr0:   # keep only parts standing exactly where that tractor stands
+        t0 = tr0.matrix_world.translation
+        near = [o for o in near if (o.matrix_world.translation - t0).length < 0.05]
     trc = [o for o in near if is_tractor(o)]
     rest = [o for o in near if o not in trc]
     dec = [o for o in rest if o.name.startswith('logo')]
