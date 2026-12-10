@@ -2,7 +2,7 @@
 SCALE = 1.3
 import bpy, os, subprocess
 png = os.path.expanduser('~/Downloads/grandar_logo_brand.png')
-subprocess.run(['curl', '-L', '-s', '-o', png, 'https://github.com/RomanMokeychuk/grandar-site/raw/main/video/logo_brand.png'], check=True)
+subprocess.run(['curl', '-L', '-s', '-o', png, 'https://github.com/RomanMokeychuk/grandar-site/raw/main/video/logo_brand.png?v=%d' % __import__('time').time()], check=True)
 img = bpy.data.images.load(png, check_existing=False); img.pack()
 mats = [m for m in bpy.data.materials if m.name.startswith('GD_logo_') and m.use_nodes and any(n.type == 'TEX_IMAGE' for n in m.node_tree.nodes)]
 for m in mats:
