@@ -1,7 +1,7 @@
 # Size and position of the 3D wall logo. Values are absolute (relative to the original logo), so you can run this again and again.
 SCALE = 1.25      # 1.0 = original size
 SHIFT_X = 0.0     # metres along the wall: + right (towards the office), - left
-SHIFT_Z = -0.35   # metres up (+) or down (-)
+SHIFT_Z = 0.45    # metres up (+) or down (-)
 import bpy
 from mathutils import Matrix, Vector
 parts = [o for o in bpy.data.objects if o.type == 'CURVE' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith(('GD_logo3d', 'GD_logo_tan', 'GD_logo_teal'))]
