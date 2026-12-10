@@ -1,7 +1,7 @@
 
 # ===================================================================== Blender part
-# Yard traffic for a seamless 28-second loop (700 frames):
-#  * the container truck comes up the exit driveway, drives along the docks, stops, BACKS INTO ITS DOCK
+# Yard traffic for a seamless 32-second loop (800 frames):
+#  * the container truck comes in by the left driveway, drives along the docks, stops, BACKS INTO ITS DOCK
 #    (the trailer swings like a real semi-trailer), stays, pulls out and leaves the frame; then the next one comes;
 #  * the white reefer comes in from the left, parks in the yard, stays and leaves the frame; then the next one comes;
 #  * front wheels of both tractors steer and roll; trailers follow their tractor like real ones;
@@ -85,6 +85,8 @@ off = schedule(dock, reefer, visible)
 # ---- steerable front wheels: cut them out of each moving tractor (its own copy of the mesh)
 import bmesh
 def split_front_wheels(tr):
+    if tr.get('gd_mesh0') and tr['gd_mesh0'] in bpy.data.meshes: tr.data = bpy.data.meshes[tr['gd_mesh0']]   # re-run: start from the full tractor
+    else: tr['gd_mesh0'] = tr.data.name
     tr.data = tr.data.copy()
     bm = bmesh.new(); bm.from_mesh(tr.data); bm.faces.ensure_lookup_table()
     seen = set(); islands = []

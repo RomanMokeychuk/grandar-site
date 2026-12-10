@@ -4,7 +4,7 @@
 import math
 
 FPS = 25
-P = 700                       # loop length in frames (28 s)
+P = 800                       # loop length in frames (32 s)
 WHEELBASE = 4.0               # fifth wheel -> front axle (m), used for the steering angle
 L_TR = 8.0                    # kingpin -> trailer axle group (m)
 R_WHEEL = 0.53
@@ -97,9 +97,10 @@ SPOT = (270.0, -1.0)          # reefer parking spot (heading +x)
 R = 8.0
 
 def dock_cycle(visible, k=1.0):
-    """comes up the right driveway, turns along the docks, stops past its dock, backs in, stays, pulls out and leaves down the same driveway."""
-    Qx = DOCK[0] - R - 12.0
-    arr_path = fillet([(UP_X, -45), (UP_X, LANE_IN_DOCK), (Qx, LANE_IN_DOCK)], 10.0)
+    """comes in by the left driveway (like the reefer), drives along the docks past its dock, stops, backs in,
+    stays, pulls out and leaves by the right driveway."""
+    Qx = DOCK[0] + R + 12.0
+    arr_path = fillet([(242, -45), (242, LANE_IN_DOCK), (Qx, LANE_IN_DOCK)], 10.0)
     arr_tr = trailer_follow([(p[0], p[1]) for p in arr_path], math.pi / 2)
     out_path = fillet([DOCK, (DOCK[0], LANE_IN_DOCK), (Qx, LANE_IN_DOCK)], R)        # forward pull-out; played backwards = backing in
     out_tr = trailer_follow([(p[0], p[1]) for p in out_path], -math.pi / 2)
@@ -193,8 +194,8 @@ def schedule(dock, reefer, visible, log=print):
     return best[1]
 
 # ===================================================================== Blender part
-# Yard traffic for a seamless 28-second loop (700 frames):
-#  * the container truck comes up the exit driveway, drives along the docks, stops, BACKS INTO ITS DOCK
+# Yard traffic for a seamless 32-second loop (800 frames):
+#  * the container truck comes in by the left driveway, drives along the docks, stops, BACKS INTO ITS DOCK
 #    (the trailer swings like a real semi-trailer), stays, pulls out and leaves the frame; then the next one comes;
 #  * the white reefer comes in from the left, parks in the yard, stays and leaves the frame; then the next one comes;
 #  * front wheels of both tractors steer and roll; trailers follow their tractor like real ones;
@@ -278,6 +279,8 @@ off = schedule(dock, reefer, visible)
 # ---- steerable front wheels: cut them out of each moving tractor (its own copy of the mesh)
 import bmesh
 def split_front_wheels(tr):
+    if tr.get('gd_mesh0') and tr['gd_mesh0'] in bpy.data.meshes: tr.data = bpy.data.meshes[tr['gd_mesh0']]   # re-run: start from the full tractor
+    else: tr['gd_mesh0'] = tr.data.name
     tr.data = tr.data.copy()
     bm = bmesh.new(); bm.from_mesh(tr.data); bm.faces.ensure_lookup_table()
     seen = set(); islands = []
