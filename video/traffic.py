@@ -1,4 +1,4 @@
-# GENERATED: traffic_plan.py + traffic_blender.py (edit those, then rebuild)
+# GENERATED: traffic_plan.py + traffic_blender.py
 # Pure-python traffic planner for the GRANDAR yard (no Blender needed, so it can be tested anywhere).
 # Coordinates: Blender world metres. Yard asphalt x 195..352, y -7..37; dock wall y~36; entry driveway x=242, exit driveway x=322.
 import math
@@ -7,6 +7,7 @@ FPS = 25
 P = 800                       # loop length in frames (32 s)
 WHEELBASE = 4.0               # fifth wheel -> front axle (m), used for the steering angle
 L_TR = 8.0                    # kingpin -> trailer axle group (m)
+CFG = {'L_TR': L_TR}
 R_WHEEL = 0.53
 
 def fillet(pts, r, step=0.1):
@@ -62,10 +63,11 @@ def timing(path, vcap, v0, v1, acc=2.0, dec=2.6, alat=3.0):
 
 def trailer_follow(poses, th0):
     """poses: list of (x, y) kingpin positions (dense). Returns trailer heading per pose (tractor driving forward)."""
-    ax = (poses[0][0] - L_TR * math.cos(th0), poses[0][1] - L_TR * math.sin(th0)); out = []
+    L = CFG['L_TR']
+    ax = (poses[0][0] - L * math.cos(th0), poses[0][1] - L * math.sin(th0)); out = []
     for x, y in poses:
         dx, dy = x - ax[0], y - ax[1]; d = math.hypot(dx, dy) or 1e-6
-        ax = (x - dx / d * L_TR, y - dy / d * L_TR); out.append(math.atan2(dy, dx))
+        ax = (x - dx / d * L, y - dy / d * L); out.append(math.atan2(dy, dx))
     return out
 
 def unwrap_to(a, ref):
@@ -90,7 +92,7 @@ def hold(p, n):
 # ------------------------------------------------------------------ lanes
 UP_X, DOWN_X = 319.0, 325.5   # two-way exit driveway: trucks come up on the left, go down on the right
 LANE_OUT_DOCK = 10.0
-DOCK = (297.5, 21.5)          # tractor (fifth wheel) when parked at the dock, facing the yard (-y)
+DOCK_DEFAULT = (297.5, 21.5)          # tractor (fifth wheel) when parked at the dock, facing the yard (-y)
 LANE_IN_DOCK = 10.0            # arrival lane for dock trucks
 LANE_REEFER = -1.0            # reefer lane (parks on it)
 SPOT = (270.0, -1.0)          # reefer parking spot (heading +x)
@@ -99,6 +101,7 @@ R = 8.0
 def dock_cycle(visible, k=1.0):
     """comes in by the left driveway (like the reefer), drives along the docks past its dock, stops, backs in,
     stays, pulls out and leaves by the right driveway."""
+    DOCK = CFG.get('DOCK', DOCK_DEFAULT)
     Qx = DOCK[0] + R + 12.0
     arr_path = fillet([(242, -45), (242, LANE_IN_DOCK), (Qx, LANE_IN_DOCK)], 10.0)
     arr_tr = trailer_follow([(p[0], p[1]) for p in arr_path], math.pi / 2)
