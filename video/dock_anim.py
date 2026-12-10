@@ -229,7 +229,7 @@ def schedule(dock, reefer, visible, log=print):
 # like a real one, the front wheels steer), stays, pulls out and leaves by the right driveway. Then the next one comes.
 # Every other truck stays where fleet_place.py put it. Run once; the file is saved.
 TRUCK = 'F4'          # truck name from shema.png
-DOCK_N = 13           # dock R13
+DOCK_N = 12           # dock R12
 CFG['L_TR'] = 9.0     # tent trailer: kingpin -> middle of the (moved back) axle group, metres
 CFG['DOCK'] = (217.0 + 6.2 * (DOCK_N - 1), 21.5)
 P = 925               # loop length: 37 s at 25 fps (render frames 1-925)
