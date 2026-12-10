@@ -523,7 +523,7 @@ function trailer(g,k){const X0=-8.2,X1=5.4,Lx=X1-X0,cx=(X0+X1)/2;
   g.box(X0+.05,.98,s*.95,.06,.2,.32,RED);g.box(-8.0,.25,s*1.08,.05,.6,.42,RUB)}
  g.box(X0+.2,.48,0,.16,.16,2.3,C.dk);
  for(const s of[-1,1])for(const x of[-7.1,-5.8,-4.5])wheel(g,x,.52,s*1.02,s,.5,.38)}
-const CONTC={cont:P.gph,contg:P.gold,contb:P.ivo,contw:P.gold,contr:P.gold};
+const CONTC={cont:P.gold,contg:P.gold,contb:P.gold,contw:P.gold,contr:P.gold};
 const TR={},TT2={},TL2={},KP=4.3,shX=(g,d)=>{for(let i=0;i<g.a.length;i+=9)g.a[i]+=d;return g};for(const k of['tent','ref','cont','contg','contb','contw','contr']){const col=k==='cont'?C.gr:k==='ref'?C.wh:C.gold,g=new G();tractor(g,col);trailer(g,k);TR[k]=g;const a=new G();tractor(a,col);TT2[k]=shX(a,-KP);const b=new G();trailer(b,k);TL2[k]=shX(b,-KP)}
 const TRS=new G();shadowBox(TRS,-.1,0,16.6,2.6,4.2,.07);
 // forklift with a seated driver
@@ -752,16 +752,16 @@ function shapeLoad(file,paint){return fetch(new URL('models/'+file,location.href
  paint(tris);frame()}).catch(()=>{})}
 const WHT=H('#f1f2f0');
 shapeLoad('reefer.bin',T=>{const g=new G();for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.12?C.dk:(cx>1.0&&cy>1.3)?C.gr2:(cy<1.34&&Math.abs(cz)>1.0)?C.gold:WHT);M.l_ref=mk(g)});
-shapeLoad('tent.bin',T=>{for(const[k,cur,st]of[['tent',P.gold,P.amb],['tentg',P.ivo,P.gold],['tentk',P.gold,P.bro]]){const g=new G();for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.12?C.dk:(cy<1.36&&Math.abs(cz)>1.0)?st:cy>3.85?cur.map(v=>Math.min(1,v*1.05)):cur);M['l_'+k]=mk(g)}});
+shapeLoad('tent.bin',T=>{for(const[k,cur,st]of[['tent',P.gold,P.amb],['tentg',P.gold,P.bro],['tentk',P.gold,P.amb]]){const g=new G();for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.12?C.dk:(cy<1.36&&Math.abs(cz)>1.0)?st:cy>3.85?cur.map(v=>Math.min(1,v*1.05)):cur);M['l_'+k]=mk(g)}});
 //shapeLoad('container.bin',T=>{for(const k in CONTC){const g=new G(),cc=CONTC[k];for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.35?C.dk:cc.map(v=>v*(.97+.06*((Math.floor(cx*2.4)&1)))));M['l_'+k]=mk(g)}});
-const LOGO={tent:'b',tentg:'g',tentk:'b',ref:'g',cont:'g',contg:'b',contb:'g',contw:'b',contr:'b'};
+const LOGO={tent:'b',tentg:'b',tentk:'b',ref:'g',cont:'b',contg:'b',contb:'b',contw:'b',contr:'b'};
 const TINT={tentg:[C.wh,0],tentk:[C.gold,1],tent:[C.gold,1],ref:[C.wh,0],cont:[C.gr,1],contg:[C.gr,1],contb:[C.wh,0],contw:[C.gold,1],contr:[C.gr,1]};
 function rig(k,x,z,a1,a2,cab){draw(M['l_'+k],x,0,z,a2);if(LOGO[k])DQ.push([k.startsWith('cont')?DEC.ctr:DEC.trl,x,z,a2,LOGO[k]]);if(TRK.ready){const t=cab||TINT[k];TQ.push([x,z,a1,t[0],t[1]])}else draw(M['t_'+k],x,0,z,a1)}
 function rigC(k,cx,cz,a,cab){rig(k,cx+Math.cos(a)*KP,cz-Math.sin(a)*KP,a,a,cab)}
 // ---------- road train (Jumbo / сцепка): rigid truck with a 7.7 m body + centre-axle drawbar trailer. Origin = hitch point, front = +x.
 const JTS=new G(),JLS=new G(),JCAB=5.6,JV=[];
 // two body colours; the drawbar trailer runs on 3 axles: one steering axle under the front, a tandem at the rear
-for(const[bc,stc]of[[P.gold,P.amb],[P.ivo,P.gold]]){const JT=new G(),JL=new G(),b=bc,line=bc.map(v=>v*.86),top=bc.map(v=>Math.min(1,v*1.08));
+for(const[bc,stc]of[[P.ivo,P.gold],[P.ivo,P.gold]]){const JT=new G(),JL=new G(),b=bc,line=bc.map(v=>v*.86),top=bc.map(v=>Math.min(1,v*1.08));
  function body(g,x0,x1){const cx=(x0+x1)/2,L=x1-x0;g.box(cx,1.22,0,L,2.8,2.52,b,top);g.box(cx,1.15,0,L,.16,2.56,C.dk);g.box(cx,3.98,0,L,.06,2.56,line);
   for(const s of[-1,1]){for(let x=x0+.5;x<x1-.3;x+=1.13)g.box(x,1.32,s*1.262,.05,2.6,.02,line);g.box(cx,1.32,s*1.264,L-.4,.2,.02,stc)}
   g.box(x0-.01,1.3,0,.03,2.6,.04,line);for(const s of[-1,1])g.box(x0+.05,.98,s*.95,.06,.2,.32,RED)}
@@ -773,7 +773,7 @@ for(const[bc,stc]of[[P.gold,P.amb],[P.ivo,P.gold]]){const JT=new G(),JL=new G(),
  JV.push([mk(JT),mk(JL)])}
 shadowBox(JTS,4.8,0,9.8,2.6,4.1,.07);shadowBox(JLS,-5.6,0,8.4,2.6,4.1,.07);
 M.jts=mk(JTS);M.jls=mk(JLS);
-function jumbo(x,z,a1,a2,SHQ,cab,v=0){cab=cab||CABS[0];const[jt,jl]=JV[v%2];draw(jt,x,0,z,a1);draw(jl,x,0,z,a2);DQ.push([DEC.jt,x,z,a1,v%2?'g':'b']);DQ.push([DEC.jl,x,z,a2,v%2?'g':'b']);const cx=x+Math.cos(a1)*JCAB,cz=z-Math.sin(a1)*JCAB;
+function jumbo(x,z,a1,a2,SHQ,cab,v=0){cab=cab||CABS[0];const[jt,jl]=JV[v%2];draw(jt,x,0,z,a1);draw(jl,x,0,z,a2);DQ.push([DEC.jt,x,z,a1,'g']);DQ.push([DEC.jl,x,z,a2,'g']);const cx=x+Math.cos(a1)*JCAB,cz=z-Math.sin(a1)*JCAB;
  if(TRK.ready)TQ.push([cx,cz,a1,cab[0],cab[1]]);else draw(M.t_tent,cx,0,cz,a1);if(SHQ){SHQ.push([M.jts,x,z,a1]);SHQ.push([M.jls,x,z,a2])}}
 
 // single container meshes for crane loads
