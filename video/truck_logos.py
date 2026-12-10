@@ -1,9 +1,9 @@
 # Truck and trailer logos in the real GRANDAR colours (tan G, grey-teal D + GRANDAR), a little bigger.
-SCALE = 1.12
+SCALE = 1.3
 import bpy, os, subprocess
 png = os.path.expanduser('~/Downloads/grandar_logo_brand.png')
 subprocess.run(['curl', '-L', '-s', '-o', png, 'https://github.com/RomanMokeychuk/grandar-site/raw/main/video/logo_brand.png'], check=True)
-img = bpy.data.images.load(png, check_existing=True); img.pack()
+img = bpy.data.images.load(png, check_existing=False); img.pack()
 mats = [m for m in bpy.data.materials if m.name.startswith('GD_logo_') and m.use_nodes and any(n.type == 'TEX_IMAGE' for n in m.node_tree.nodes)]
 for m in mats:
     for n in m.node_tree.nodes:
