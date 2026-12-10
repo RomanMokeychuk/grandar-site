@@ -3,7 +3,7 @@
 #  * an identical truck (A) drives in from outside the frame and parks exactly where D stood -> frame 300 == frame 1;
 #  * the truck at the dock is parked, road traffic outside the yard is removed, the camera holds still,
 #    so the clip loops without any jump. Run once; the file is saved.
-TRACTOR, TRAILER,      # the white reefer with the gold tractor
+TRACTOR, TRAILER = 'tractor_3', 'obj_53_7'     # the white reefer with the gold tractor
 DOCKED = ('tractor_4', 'obj_28_8', 'logo_5')                       # the container truck leaving the dock -> parked
 L_TRAILER = 8.0          # kingpin -> trailer axles (m)
 V_MAX_D = 9.0            # top speed of the leaving truck, m/s (it is raised automatically if needed)
