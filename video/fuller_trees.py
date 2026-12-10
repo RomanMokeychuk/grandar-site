@@ -25,7 +25,9 @@ for f0 in bm.faces:
                 if g.index not in seen and leafy[g.index]: seen.add(g.index); st.append(g)
     P = [v.co for f in isl for v in f.verts]
     lo = Vector((min(p.x for p in P), min(p.y for p in P), min(p.z for p in P))); hi = Vector((max(p.x for p in P), max(p.y for p in P), max(p.z for p in P)))
-    crowns.append(((lo + hi) / 2, hi - lo)); drop += isl
+    cc = (lo + hi) / 2
+    if (Vector((cc.x, cc.y, 0)) - Vector((300, 40, 0))).length > 130: continue   # far trees keep their old crowns
+    crowns.append((cc, hi - lo)); drop += isl
 bmesh.ops.delete(bm, geom=drop, context='FACES_ONLY'); bm.to_mesh(me); bm.free(); me.update()
 if crowns: src['crowns'] = [x for c, sz in crowns for x in (*c, *sz)]          # remember crowns, so the script can be run again
 elif 'crowns' in src:
