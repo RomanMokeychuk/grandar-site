@@ -25,7 +25,7 @@ if 'frames' in opt: a, b = opt['frames'].split('-'); sc.frame_start, sc.frame_en
 ims = sc.render.image_settings
 try: ims.media_type = 'VIDEO'
 except Exception: pass
-ims.file_format = 'FFMPEG'; f = sc.render.ffmpeg; f.format = 'MPEG4'; f.codec = 'H264'; f.constant_rate_factor = 'PERCEPTUALLY_LOSSLESS'; f.ffmpeg_preset = 'BEST'; f.gopsize = 25
+ims.file_format = 'FFMPEG'; f = sc.render.ffmpeg; f.format = 'MPEG4'; f.codec = 'H264'; f.constant_rate_factor = 'PERC_LOSSLESS'; f.ffmpeg_preset = 'BEST'; f.gopsize = 25
 sc.render.filepath = '/content/grandar_hero.mp4'
 missing = [i.filepath for i in bpy.data.images if i.source == 'FILE' and not i.packed_file and not os.path.exists(bpy.path.abspath(i.filepath))]
 if missing: print('[grandar] WARNING missing textures (pack them in Blender: File > External Data > Pack Resources):', missing)
