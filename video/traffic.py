@@ -1,0 +1,346 @@
+# GENERATED: traffic_plan.py + traffic_blender.py (edit those, then rebuild)
+# Pure-python traffic planner for the GRANDAR yard (no Blender needed, so it can be tested anywhere).
+# Coordinates: Blender world metres. Yard asphalt x 195..352, y -7..37; dock wall y~36; entry driveway x=242, exit driveway x=322.
+import math
+
+FPS = 25
+P = 700                       # loop length in frames (28 s)
+WHEELBASE = 4.0               # fifth wheel -> front axle (m), used for the steering angle
+L_TR = 8.0                    # kingpin -> trailer axle group (m)
+R_WHEEL = 0.53
+
+def fillet(pts, r, step=0.1):
+    """Polyline with rounded corners -> dense list of (x, y, heading, curvature)."""
+    P_ = [tuple(p) for p in pts]; out = []
+    def seg(a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy); h = math.atan2(dy, dx)
+        n = max(1, int(L / step))
+        for i in range(n): out.append((a[0] + dx * i / n, a[1] + dy * i / n, h, 0.0))
+    cur = P_[0]
+    for i in range(1, len(P_) - 1):
+        a, b, c = P_[i - 1], P_[i], P_[i + 1]
+        h1 = math.atan2(b[1] - a[1], b[0] - a[0]); h2 = math.atan2(c[1] - b[1], c[0] - b[0])
+        turn = (h2 - h1 + math.pi) % (2 * math.pi) - math.pi
+        if abs(turn) < 1e-4: continue
+        t = r * math.tan(abs(turn) / 2)
+        p1 = (b[0] - t * math.cos(h1), b[1] - t * math.sin(h1))
+        seg(cur, p1)
+        sgn = 1 if turn > 0 else -1
+        cx, cy = p1[0] - sgn * r * math.sin(h1), p1[1] + sgn * r * math.cos(h1)
+        arc = abs(turn) * r; n = max(2, int(arc / step))
+        for k in range(n):
+            hh = h1 + turn * k / n
+            out.append((cx + sgn * r * math.sin(hh), cy - sgn * r * math.cos(hh), hh, sgn / r))
+        cur = (b[0] + t * math.cos(h2), b[1] + t * math.sin(h2))
+    seg(cur, P_[-1]); last = P_[-1]; h = out[-1][2]; out.append((last[0], last[1], h, 0.0))
+    # unwrap headings
+    res = [out[0]]
+    for x, y, h, k in out[1:]:
+        while h - res[-1][2] > math.pi: h -= 2 * math.pi
+        while h - res[-1][2] < -math.pi: h += 2 * math.pi
+        res.append((x, y, h, k))
+    return res
+
+def timing(path, vcap, v0, v1, acc=2.0, dec=2.6, alat=3.0):
+    """Speed profile along a dense path -> list of path indices, one per frame (first = 0, last = end)."""
+    n = len(path); ds = [0.0] + [math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]) for i in range(1, n)]
+    vm = [min(vcap, math.sqrt(alat / abs(p[3])) if p[3] else vcap) for p in path]
+    v = vm[:]; v[0] = min(v[0], v0)
+    for i in range(1, n): v[i] = min(v[i], math.sqrt(v[i - 1] ** 2 + 2 * acc * ds[i]))
+    v[-1] = min(v[-1], v1)
+    for i in range(n - 2, -1, -1): v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 2 * dec * ds[i + 1]))
+    t = [0.0]
+    for i in range(1, n): t.append(t[-1] + ds[i] / max(0.15, (v[i] + v[i - 1]) / 2))
+    idx = []; j = 0; f = 0
+    while True:
+        tt = f / FPS
+        while j < n - 1 and t[j + 1] <= tt: j += 1
+        idx.append(j)
+        if j >= n - 1: break
+        f += 1
+    return idx
+
+def trailer_follow(poses, th0):
+    """poses: list of (x, y) kingpin positions (dense). Returns trailer heading per pose (tractor driving forward)."""
+    ax = (poses[0][0] - L_TR * math.cos(th0), poses[0][1] - L_TR * math.sin(th0)); out = []
+    for x, y in poses:
+        dx, dy = x - ax[0], y - ax[1]; d = math.hypot(dx, dy) or 1e-6
+        ax = (x - dx / d * L_TR, y - dy / d * L_TR); out.append(math.atan2(dy, dx))
+    return out
+
+def unwrap_to(a, ref):
+    while a - ref > math.pi: a -= 2 * math.pi
+    while a - ref < -math.pi: a += 2 * math.pi
+    return a
+
+def poses_on(path, idx, th_tr, direction=1, s_off=0.0):
+    """frame list of dicts: tractor x,y,h; trailer h; steer; wheel spin."""
+    out = []; s_acc = s_off; prev = None
+    for k, i in enumerate(idx):
+        x, y, h, kap = path[i]
+        if prev is not None: s_acc += direction * math.hypot(x - prev[0], y - prev[1])
+        prev = (x, y)
+        st = max(-0.6, min(0.6, math.atan(WHEELBASE * kap)))
+        out.append({'x': x, 'y': y, 'h': h, 't': unwrap_to(th_tr[i], h), 'st': st, 'sp': -s_acc / R_WHEEL})
+    return out
+
+def hold(p, n):
+    return [dict(p) for _ in range(n)]
+
+# ------------------------------------------------------------------ lanes
+UP_X, DOWN_X = 319.0, 325.5   # two-way exit driveway: trucks come up on the left, go down on the right
+LANE_OUT_DOCK = 10.0
+DOCK = (297.5, 21.5)          # tractor (fifth wheel) when parked at the dock, facing the yard (-y)
+LANE_IN_DOCK = 10.0            # arrival lane for dock trucks
+LANE_REEFER = -1.0            # reefer lane (parks on it)
+SPOT = (270.0, -1.0)          # reefer parking spot (heading +x)
+R = 8.0
+
+def dock_cycle(visible, k=1.0):
+    """comes up the right driveway, turns along the docks, stops past its dock, backs in, stays, pulls out and leaves down the same driveway."""
+    Qx = DOCK[0] - R - 12.0
+    arr_path = fillet([(UP_X, -45), (UP_X, LANE_IN_DOCK), (Qx, LANE_IN_DOCK)], 10.0)
+    arr_tr = trailer_follow([(p[0], p[1]) for p in arr_path], math.pi / 2)
+    out_path = fillet([DOCK, (DOCK[0], LANE_IN_DOCK), (Qx, LANE_IN_DOCK)], R)        # forward pull-out; played backwards = backing in
+    out_tr = trailer_follow([(p[0], p[1]) for p in out_path], -math.pi / 2)
+    dep_path = fillet([DOCK, (DOCK[0], LANE_OUT_DOCK), (DOWN_X, LANE_OUT_DOCK), (DOWN_X, -60)], 10.0)
+    dep_tr = trailer_follow([(p[0], p[1]) for p in dep_path], -math.pi / 2)
+    A = poses_on(arr_path, timing(arr_path, 9.0 * k, 9.0 * k, 0.0), arr_tr)
+    first = next((n for n, p in enumerate(A) if visible(p)), 0); A = A[max(0, first - 6):]
+    rev_path = out_path[::-1]; rev_tr = out_tr[::-1]
+    Rv = poses_on(rev_path, timing(rev_path, 5.0, 0.0, 0.0, acc=1.8, dec=2.0), rev_tr, direction=-1, s_off=-A[-1]['sp'] * R_WHEEL)
+    stop = []
+    for n in range(14):     # standstill at Q: the wheels turn for reversing, trailer settles its last degrees
+        p = dict(A[-1]); w = (n + 1) / 15
+        p['h'] = unwrap_to(Rv[0]['h'], A[-1]['h']); p['t'] = A[-1]['t'] * (1 - w) + unwrap_to(Rv[0]['t'], A[-1]['t']) * w
+        p['st'] = Rv[0]['st'] * w; stop.append(p)
+    D = poses_on(dep_path, timing(dep_path, 9.0 * k, 0.0, 9.0 * k), dep_tr, s_off=-Rv[-1]['sp'] * R_WHEEL)
+    last = max((n for n, p in enumerate(D) if visible(p)), default=len(D) - 1); D = D[:last + 6]
+    return A, stop, Rv, D
+
+def reefer_cycle(visible, k=1.0):
+    arr_path = fillet([(242, -45), (242, LANE_REEFER), SPOT], R)
+    arr_tr = trailer_follow([(p[0], p[1]) for p in arr_path], math.pi / 2)
+    dep_path = fillet([SPOT, (DOWN_X, LANE_REEFER), (DOWN_X, -60)], R)
+    dep_tr = trailer_follow([(p[0], p[1]) for p in dep_path], 0.0)
+    A = poses_on(arr_path, timing(arr_path, 9.0 * k, 9.0 * k, 0.0), arr_tr)
+    first = next((n for n, p in enumerate(A) if visible(p)), 0); A = A[max(0, first - 8):]
+    D = poses_on(dep_path, timing(dep_path, 9.0 * k, 0.0, 9.0 * k), dep_tr, s_off=-A[-1]['sp'] * R_WHEEL)
+    last = max((n for n, p in enumerate(D) if visible(p)), default=len(D) - 1); D = D[:last + 8]
+    return A, D
+
+def build(visible, log=print):
+    """Returns {'dock': [600 poses], 'reefer': [600 poses]} that loop seamlessly."""
+    for k in (1.0, 1.1, 1.2, 1.3):
+        A, S, Rv, D = dock_cycle(visible, k)
+        moving = len(A) + len(S) + len(Rv) + len(D)
+        if moving + 40 <= P: break
+    park = P - moving
+    dock = A + S + Rv + hold(Rv[-1], park) + D
+    log('[grandar] dock truck: arrive %.1fs, back in %.1fs, parked %.1fs, leave %.1fs (speed x%.2f)' % (len(A) / FPS, len(Rv) / FPS, park / FPS, len(D) / FPS, k))
+    for k2 in (1.0, 1.15, 1.3, 1.5):
+        A2, D2 = reefer_cycle(visible, k2)
+        if len(A2) + len(D2) + 25 <= P: break
+    park2 = P - len(A2) - len(D2)
+    reefer = A2 + hold(A2[-1], park2) + D2
+    log('[grandar] reefer: arrive %.1fs, parked %.1fs, leave %.1fs' % (len(A2) / FPS, park2 / FPS, len(D2) / FPS))
+    return dock, reefer
+
+def rects(p, tr_len=14.4, tr_front=1.2):
+    """two oriented rectangles (tractor, trailer) as corner lists."""
+    def rect(cx, cy, h, x0, x1, w):
+        c, s = math.cos(h), math.sin(h)
+        return [(cx + c * x - s * y, cy + s * x + c * y) for x, y in ((x0, -w), (x1, -w), (x1, w), (x0, w))]
+    return [rect(p['x'], p['y'], p['h'], -2.4, 4.0, 1.3), rect(p['x'], p['y'], p['t'], -(tr_len - tr_front), tr_front, 1.3)]
+
+def overlap(a, b):
+    for poly in (a, b):
+        for i in range(4):
+            x1, y1 = poly[i]; x2, y2 = poly[(i + 1) % 4]; nx, ny = y2 - y1, x1 - x2
+            pa = [nx * x + ny * y for x, y in a]; pb = [nx * x + ny * y for x, y in b]
+            if max(pa) < min(pb) or max(pb) < min(pa): return False
+    return True
+
+def collide(p, q, pad=0.6):
+    ra = rects(p); rb = rects(q)
+    def grow(r, d):
+        cx = sum(x for x, _ in r) / 4; cy = sum(y for _, y in r) / 4
+        return [(cx + (x - cx) * (1 + d / max(1e-6, math.hypot(x - cx, y - cy))), cy + (y - cy) * (1 + d / max(1e-6, math.hypot(x - cx, y - cy)))) for x, y in r]
+    return any(overlap(grow(a, pad), b) for a in ra for b in rb)
+
+def _pts(p):
+    out = []
+    for r in rects(p): out += r
+    return out
+
+def gap(p, q):
+    """smallest distance between the corners/edges of two trucks (approximate, metres; 0 if touching)."""
+    if collide(p, q, pad=0.0): return 0.0
+    A = _pts(p); B = _pts(q)
+    return min(math.hypot(ax - bx, ay - by) for ax, ay in A for bx, by in B)
+
+def schedule(dock, reefer, visible, log=print):
+    """shift the reefer's loop so the two trucks keep the biggest distance; returns offset (frames)."""
+    best = None
+    for off in range(0, P, 5):
+        g = 99.0
+        for f in range(0, P, 3):
+            q = reefer[(f + off) % P]; p = dock[f]
+            if abs(p['x'] - q['x']) + abs(p['y'] - q['y']) < 40: g = min(g, gap(p, q))
+            if best and g <= best[0]: break
+        if best is None or g > best[0]: best = (g, off)
+    log('[grandar] reefer time offset %d frames, closest approach between the trucks %.1f m' % (best[1], best[0]))
+    return best[1]
+
+# ===================================================================== Blender part
+# Yard traffic for a seamless 28-second loop (700 frames):
+#  * the container truck comes up the exit driveway, drives along the docks, stops, BACKS INTO ITS DOCK
+#    (the trailer swings like a real semi-trailer), stays, pulls out and leaves the frame; then the next one comes;
+#  * the white reefer comes in from the left, parks in the yard, stays and leaves the frame; then the next one comes;
+#  * front wheels of both tractors steer and roll; trailers follow their tractor like real ones;
+#  * everything else that used to move is removed, the camera holds still. Run once; the file is saved.
+import bpy, math
+from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
+sc = bpy.context.scene; cam = sc.camera
+sc.render.fps = FPS; sc.frame_start, sc.frame_end = 1, P
+
+# ---- the camera holds still (pose of frame 1)
+sc.frame_set(1); mw = cam.matrix_world.copy()
+if cam.animation_data: cam.animation_data_clear()
+cam.matrix_world = mw
+sc.frame_set(1); bpy.context.view_layer.update()
+
+for o in [o for o in bpy.data.objects if o.name.endswith('_arrive') or o.get('gd_wheel')]: bpy.data.objects.remove(o)
+
+def is_tractor(o): return o.type == 'MESH' and (o.data.name.startswith('tractor') or any(m and m.name.startswith('GD_tractor') for m in o.data.materials))
+def find_truck(xy, role):
+    tagged = [o for o in bpy.data.objects if o.get('gd_role') == role]
+    if tagged:
+        return (next((o for o in tagged if o.get('gd_part') == 'tractor'), None), next((o for o in tagged if o.get('gd_part') == 'trailer'), None),
+                [o for o in tagged if o.get('gd_part') == 'decal'])
+    c = Vector(xy); near = [o for o in bpy.data.objects if o.type == 'MESH' and
+                           (Vector((o.matrix_world.translation.x, o.matrix_world.translation.y)) - c).length < 0.3]
+    trc = [o for o in near if is_tractor(o)]
+    rest = [o for o in near if o not in trc]
+    dec = [o for o in rest if o.name.startswith('logo')]
+    tl = [o for o in rest if o not in dec]
+    tr = trc[0] if trc else None; tl = max(tl, key=lambda o: max(o.dimensions)) if tl else None
+    for o, part in [(tr, 'tractor'), (tl, 'trailer')] + [(d, 'decal') for d in dec]:
+        if o: o['gd_role'] = role; o['gd_part'] = part
+    return tr, tl, dec
+DTR, DTL, DDC = find_truck((297.54, 20.08), 'dock')
+RTR, RTL, RDC = find_truck((280.88, 7.65), 'reefer')
+assert DTR and DTL, 'container truck at the dock not found'
+assert RTR and RTL, 'white reefer in the yard not found'
+print('[grandar] container truck:', DTR.name, DTL.name, len(DDC), 'logos | reefer:', RTR.name, RTL.name, len(RDC), 'logos')
+OURS = {DTR, DTL, RTR, RTL} | set(DDC) | set(RDC)
+
+# ---- everything else that drove around is removed (it would jump at the loop seam)
+def is_moving(o):
+    ad = o.animation_data
+    if not ad or not ad.action: return False
+    for fc in ad.action.fcurves:
+        if fc.data_path == 'location' and len(fc.keyframe_points) > 2:
+            vals = [k.co[1] for k in fc.keyframe_points]
+            if max(vals) - min(vals) > 0.05: return True
+    return False
+yl = bpy.data.collections.get('yard_life'); skip = set(yl.all_objects) if yl else set()
+removed = 0
+for o in bpy.data.objects:
+    if o in OURS or o in skip or o is cam or o.type not in ('MESH', 'CURVE'): continue
+    if is_moving(o): o.animation_data_clear(); o.hide_render = True; o.hide_viewport = True; removed += 1
+for o in [o for o in bpy.data.objects if o.get('gd_door') and o.parent in OURS]: bpy.data.objects.remove(o)
+
+# ---- what the camera sees (truck body + its shadow on the ground)
+sun = bpy.data.objects.get('sun')
+sdir = (sun.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized() if sun else Vector((0, 0, 1))
+def visible(p, margin=0.03):
+    for r in rects(p):
+        for x, y in r:
+            for z in (0.0, 4.0):
+                q = Vector((x, y, z))
+                pts = [q] if z == 0 or sdir.z < 0.05 else [q, q - sdir * (z / sdir.z)]
+                for pt in pts:
+                    u, v, d = world_to_camera_view(sc, cam, pt)
+                    if d > 0 and -margin < u < 1 + margin and -margin < v < 1 + margin: return True
+    return False
+dock, reefer = build(visible)
+off = schedule(dock, reefer, visible)
+
+# ---- steerable front wheels: cut them out of each moving tractor (its own copy of the mesh)
+import bmesh
+def split_front_wheels(tr):
+    tr.data = tr.data.copy()
+    bm = bmesh.new(); bm.from_mesh(tr.data); bm.faces.ensure_lookup_table()
+    seen = set(); islands = []
+    for f in bm.faces:
+        if f.index in seen: continue
+        stack = [f]; isl = []; seen.add(f.index)
+        while stack:
+            g = stack.pop(); isl.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen: seen.add(h.index); stack.append(h)
+        islands.append(isl)
+    out = []; dead_idx = set()
+    for side in (1, -1):
+        sel = []
+        for isl in islands:
+            vs = {v for f in isl for v in f.verts}
+            xs = [v.co.x for v in vs]; ys = [v.co.y * side for v in vs]; zs = [v.co.z for v in vs]
+            if 1.9 < min(xs) and max(xs) < 3.35 and 0.75 < min(ys) and max(ys) < 1.45 and min(zs) > -0.05 and max(zs) < 1.2:
+                sel.append(isl)
+        if not sel: continue
+        big = max(sel, key=len); bv = {v for f in big for v in f.verts}      # the tyre: its centre is the wheel axis
+        ax_x = (min(v.co.x for v in bv) + max(v.co.x for v in bv)) / 2; ax_z = (min(v.co.z for v in bv) + max(v.co.z for v in bv)) / 2
+        rad = (max(v.co.z for v in bv) - min(v.co.z for v in bv)) / 2 + 0.04
+        sel = [isl for isl in sel if all(math.hypot(v.co.x - ax_x, v.co.z - ax_z) <= rad for f in isl for v in f.verts)]
+        vs = {v for isl in sel for f in isl for v in f.verts}
+        c = Vector((ax_x, (min(v.co.y for v in vs) + max(v.co.y for v in vs)) / 2, ax_z))
+        keep = {f.index for isl in sel for f in isl}
+        wme = tr.data.copy(); wbm = bmesh.new(); wbm.from_mesh(wme); wbm.faces.ensure_lookup_table()
+        bmesh.ops.delete(wbm, geom=[f for f in wbm.faces if f.index not in keep], context='FACES')
+        bmesh.ops.delete(wbm, geom=[v for v in wbm.verts if not v.link_faces], context='VERTS')
+        for v in wbm.verts: v.co -= c
+        wbm.to_mesh(wme); wbm.free()
+        w = bpy.data.objects.new(tr.name + ('_wheelL' if side > 0 else '_wheelR'), wme); w['gd_wheel'] = 1
+        for col in tr.users_collection: col.objects.link(w)
+        w.parent = tr; w.matrix_parent_inverse.identity(); w.location = c; w.rotation_mode = 'XYZ'
+        w.color = tr.color
+        for k in tr.keys():
+            if k not in ('gd_role', 'gd_part'): w[k] = tr[k]
+        out.append(w)
+        dead_idx |= keep
+    dead = [bm.faces[i] for i in dead_idx]
+    if dead:
+        bmesh.ops.delete(bm, geom=dead, context='FACES')
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.to_mesh(tr.data); bm.free()
+    return out
+WD, WR = split_front_wheels(DTR), split_front_wheels(RTR)
+print('[grandar] steerable front wheels:', len(WD), '+', len(WR))
+
+# ---- keyframes
+def zof(o): return o.matrix_world.translation.z
+ZD = (zof(DTR), zof(DTL)); ZR = (zof(RTR), zof(RTL))
+for o in OURS:
+    o.animation_data_clear(); o.rotation_mode = 'XYZ'; o.hide_render = False; o.hide_viewport = False
+def key_truck(tr, tl, dc, wheels, p, z, f):
+    tr.location = (p['x'], p['y'], z[0]); tr.rotation_euler = (0, 0, p['h'])
+    tr.keyframe_insert('location', frame=f); tr.keyframe_insert('rotation_euler', frame=f)
+    for o in [tl] + list(dc):
+        o.location = (p['x'], p['y'], z[1]); o.rotation_euler = (0, 0, p['t'])
+        o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f)
+    for w in wheels:
+        w.rotation_euler = (0, -p['sp'], p['st']); w.keyframe_insert('rotation_euler', frame=f)
+for f in range(1, P + 1):
+    key_truck(DTR, DTL, DDC, WD, dock[f - 1], ZD, f)
+    key_truck(RTR, RTL, RDC, WR, reefer[(f - 1 + off) % P], ZR, f)
+for o in list(OURS) + WD + WR:
+    if o.animation_data and o.animation_data.action:
+        for fc in o.animation_data.action.fcurves:
+            for k in fc.keyframe_points: k.interpolation = 'LINEAR'
+sc.frame_set(1)
+bpy.ops.wm.save_mainfile()
+print('[grandar] traffic ready: %d frames (%.0f s), removed %d other moving objects; saved' % (P, P / FPS, removed))

@@ -5,7 +5,7 @@
 MODE = 'day'
 import bpy, math
 from mathutils import Vector
-sc = bpy.context.scene; sc.frame_end = min(sc.frame_end, 300); F0, F1 = sc.frame_start, sc.frame_end   # the video is 12 s = 300 frames
+sc = bpy.context.scene; F0, F1 = sc.frame_start, sc.frame_end
 sun = bpy.data.objects.get('sun'); world = sc.world
 bg = next((n for n in world.node_tree.nodes if n.type == 'BACKGROUND'), None) if world and world.use_nodes else None
 wl = bpy.data.materials.get('GD_windowlight'); win = next((n for n in wl.node_tree.nodes if n.type == 'EMISSION'), None) if wl else None
