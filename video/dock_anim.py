@@ -98,28 +98,59 @@ LANE_REEFER = -1.0            # reefer lane (parks on it)
 SPOT = (270.0, -1.0)          # reefer parking spot (heading +x)
 R = 8.0
 
+def reverse_into_dock(K0, L, dock, r_a=9.0):
+    """Physical backing-in. The trailer axle leads (its path is planned: straight back, one smooth turn, straight into
+    the dock); the kingpin sits L in front of it; the tractor's front axle trails the kingpin (follow-the-leader).
+    Starts with tractor and trailer straight, heading +x, kingpin at K0. Returns dense list of
+    (kx, ky, tractor_h, trailer_h, signed_ds) and the steer per pose."""
+    A0 = (K0[0] - L, K0[1]); Aend = (dock[0], dock[1] + L)
+    apath = fillet([A0, (dock[0], A0[1]), Aend], r_a, step=0.05)          # axle travel path (moving backwards)
+    out = []; F = (K0[0] + WHEELBASE, K0[1]); prevK = None
+    for x, y, d, kap in apath:
+        th_t = d + math.pi                                                 # trailer faces against its travel
+        K = (x + L * math.cos(th_t), y + L * math.sin(th_t))
+        dx, dy = F[0] - K[0], F[1] - K[1]; dd = math.hypot(dx, dy) or 1e-6
+        F = (K[0] + dx / dd * WHEELBASE, K[1] + dy / dd * WHEELBASE)       # front axle trails while reversing
+        th = math.atan2(F[1] - K[1], F[0] - K[0])
+        ds = 0.0 if prevK is None else -math.hypot(K[0] - prevK[0], K[1] - prevK[1])
+        out.append([K[0], K[1], th, th_t, ds]); prevK = K
+    for i in range(1, len(out)):                                           # continuous angles
+        out[i][2] = unwrap_to(out[i][2], out[i - 1][2]); out[i][3] = unwrap_to(out[i][3], out[i - 1][3])
+    return out
+
 def dock_cycle(visible, k=1.0):
-    """comes in by the left driveway (like the reefer), drives along the docks past its dock, stops, backs in,
-    stays, pulls out and leaves by the right driveway."""
-    DOCK = CFG.get('DOCK', DOCK_DEFAULT)
-    Qx = DOCK[0] + R + 12.0
+    """comes in by the left driveway, drives along the docks past its dock, stops, backs in (physically), stays,
+    pulls out and leaves by the right driveway."""
+    DOCK = CFG.get('DOCK', DOCK_DEFAULT); L = CFG['L_TR']
+    Qx = DOCK[0] + L + 11.0
     arr_path = fillet([(242, -45), (242, LANE_IN_DOCK), (Qx, LANE_IN_DOCK)], 10.0)
     arr_tr = trailer_follow([(p[0], p[1]) for p in arr_path], math.pi / 2)
-    out_path = fillet([DOCK, (DOCK[0], LANE_IN_DOCK), (Qx, LANE_IN_DOCK)], R)        # forward pull-out; played backwards = backing in
-    out_tr = trailer_follow([(p[0], p[1]) for p in out_path], -math.pi / 2)
     dep_path = fillet([DOCK, (DOCK[0], LANE_OUT_DOCK), (DOWN_X, LANE_OUT_DOCK), (DOWN_X, -60)], 10.0)
     dep_tr = trailer_follow([(p[0], p[1]) for p in dep_path], -math.pi / 2)
     A = poses_on(arr_path, timing(arr_path, 9.0 * k, 9.0 * k, 0.0), arr_tr)
-    first = next((n for n, p in enumerate(A) if visible(p)), 0); A = A[max(0, first - 6):]
-    rev_path = out_path[::-1]; rev_tr = out_tr[::-1]
-    Rv = poses_on(rev_path, timing(rev_path, 5.0, 0.0, 0.0, acc=1.8, dec=2.0), rev_tr, direction=-1, s_off=-A[-1]['sp'] * R_WHEEL)
+    first = next((n for n, p in enumerate(A) if visible(p)), 0); A = A[max(0, first - 2):]
+    # backing in: timing along the kingpin's path, steering from the tractor's own turning
+    rv = reverse_into_dock((A[-1]['x'], A[-1]['y']), L, DOCK)
+    rpath = [(p[0], p[1], p[2], 0.0) for p in rv]
+    idx = timing(rpath, 3.6, 0.0, 0.0, acc=1.2, dec=1.4)
+    Rv = []; s_acc = -A[-1]['sp'] * R_WHEEL
+    for n, i in enumerate(idx):
+        x, y, th, tt, _ = rv[i]
+        j = max(1, i)
+        dth = rv[j][2] - rv[j - 1][2]; ds = rv[j][4] or -1e-6
+        st = max(-0.6, min(0.6, math.atan(WHEELBASE * dth / ds)))
+        if n: s_acc -= math.hypot(x - Rv[-1]['x'], y - Rv[-1]['y'])
+        Rv.append({'x': x, 'y': y, 'h': th, 't': tt, 'st': st, 'sp': -s_acc / R_WHEEL})
+    for n in range(1, len(Rv)): Rv[n]['st'] = 0.7 * Rv[n - 1]['st'] + 0.3 * Rv[n]['st']   # steering wheel can't jump
     stop = []
-    for n in range(14):     # standstill at Q: the wheels turn for reversing, trailer settles its last degrees
-        p = dict(A[-1]); w = (n + 1) / 15
-        p['h'] = unwrap_to(Rv[0]['h'], A[-1]['h']); p['t'] = A[-1]['t'] * (1 - w) + unwrap_to(Rv[0]['t'], A[-1]['t']) * w
-        p['st'] = Rv[0]['st'] * w; stop.append(p)
+    for n in range(14):     # standstill at Q: only the front wheels turn to the reversing angle
+        p = dict(A[-1]); p['st'] = Rv[min(len(Rv) - 1, 6)]['st'] * (n + 1) / 14; stop.append(p)
     D = poses_on(dep_path, timing(dep_path, 9.0 * k, 0.0, 9.0 * k), dep_tr, s_off=-Rv[-1]['sp'] * R_WHEEL)
-    last = max((n for n, p in enumerate(D) if visible(p)), default=len(D) - 1); D = D[:last + 6]
+    last = max((n for n, p in enumerate(D) if visible(p)), default=len(D) - 1); D = D[:last + 3]
+    # the tractor may stand a few degrees off straight at the dock (like real trucks); it straightens while pulling out
+    off = Rv[-1]['h'] - unwrap_to(D[0]['h'], Rv[-1]['h'])
+    for n in range(min(30, len(D))):
+        D[n]['h'] = unwrap_to(D[n]['h'], Rv[-1]['h']) + off * (1 - n / 30)
     return A, stop, Rv, D
 
 def reefer_cycle(visible, k=1.0):
@@ -201,7 +232,7 @@ TRUCK = 'F4'          # truck name from shema.png
 DOCK_N = 13           # dock R13
 CFG['L_TR'] = 9.0     # tent trailer: kingpin -> middle of the (moved back) axle group, metres
 CFG['DOCK'] = (217.0 + 6.2 * (DOCK_N - 1), 21.5)
-P = 875               # loop length: 35 s at 25 fps (render frames 1-875)
+P = 925               # loop length: 37 s at 25 fps (render frames 1-925)
 import bpy, math, bmesh
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
@@ -222,12 +253,12 @@ print('[grandar] moving truck:', TR.name, TL.name, len(LOGOS), 'logos, dock R%d'
 
 sun = bpy.data.objects.get('sun')
 sdir = (sun.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized() if sun else Vector((0, 0, 1))
-def visible(p, margin=0.03):
+def visible(p, margin=0.0):      # the truck body itself is in the picture
     for r in rects(p):
         for x, y in r:
             for z in (0.0, 4.0):
                 q = Vector((x, y, z))
-                for pt in ([q] if z == 0 or sdir.z < 0.05 else [q, q - sdir * (z / sdir.z)]):
+                for pt in [q]:
                     u, v, d = world_to_camera_view(sc, cam, pt)
                     if d > 0 and -margin < u < 1 + margin and -margin < v < 1 + margin: return True
     return False

@@ -7,7 +7,7 @@ TRUCK = 'F4'          # truck name from shema.png
 DOCK_N = 13           # dock R13
 CFG['L_TR'] = 9.0     # tent trailer: kingpin -> middle of the (moved back) axle group, metres
 CFG['DOCK'] = (217.0 + 6.2 * (DOCK_N - 1), 21.5)
-P = 875               # loop length: 35 s at 25 fps (render frames 1-875)
+P = 925               # loop length: 37 s at 25 fps (render frames 1-925)
 import bpy, math, bmesh
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
@@ -28,12 +28,12 @@ print('[grandar] moving truck:', TR.name, TL.name, len(LOGOS), 'logos, dock R%d'
 
 sun = bpy.data.objects.get('sun')
 sdir = (sun.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized() if sun else Vector((0, 0, 1))
-def visible(p, margin=0.03):
+def visible(p, margin=0.0):      # the truck body itself is in the picture
     for r in rects(p):
         for x, y in r:
             for z in (0.0, 4.0):
                 q = Vector((x, y, z))
-                for pt in ([q] if z == 0 or sdir.z < 0.05 else [q, q - sdir * (z / sdir.z)]):
+                for pt in [q]:
                     u, v, d = world_to_camera_view(sc, cam, pt)
                     if d > 0 and -margin < u < 1 + margin and -margin < v < 1 + margin: return True
     return False
