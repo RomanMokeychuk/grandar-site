@@ -474,6 +474,15 @@ function tree(g,s,x,z,h){const k=pick(TREES),hh=h*1.1;kmodel(g,k,x,z,hh,rnd()*6.
 function person(g,x,z){const c=pick([C.dk,C.gr,C.blu]);g.box(x,0,z,.32,.85,.22,C.dk);g.box(x,.85,z,.44,.7,.26,c);g.cyl(x,1.55,z,.14,.28,'y',H('#d9b48f'),6)}
 for(let x=-600;x<600;x+=15+rnd()*14){for(const z of[50+rnd()*6,62+rnd()*18]){if(x>CX-30&&x<CX+30&&z<60)continue;tree(W,S,x+rnd()*4,z,5+rnd()*4)}}
 for(let i=0;i<70;i++){const x=-170+rnd()*560,z=-44-rnd()*60;if(x>WX-78&&x<WX+84&&z>-80)continue;tree(W,S,x,z,5+rnd()*4)}
+// gardens by the office: planters with flowers and small trees on the plaza, a clipped hedge and a flower strip along the outer edge of the path
+{const FL=[H('#f2c84b'),H('#f6f3ea'),H('#e9a23b'),H('#f4e4a6'),H('#e8b4a0')],SOIL=H('#5e4e3e'),PLN=H('#d9d4c8'),HED=H('#5f7040');
+ const bed=(x,z,w,d)=>{W.box(x,0,z,w,.5,d,PLN,SOIL);const n=Math.round(w*d*4);for(let i=0;i<n;i++){const fx=x+(rnd()-.5)*(w-.5),fz=z+(rnd()-.5)*(d-.5);W.box(fx,.5,fz,.26,.2+rnd()*.2,.26,rnd()<.35?HED:pick(FL))}};
+ for(let k=0;k<5;k++){bed(WX+58+k*7,WZ-41.5,4.6,2.4);if(k%2===0)tree(W,S,WX+58+k*7,WZ-41.5,4.4+rnd()*1.2)}
+ for(let k=0;k<4;k++){bed(WX+90,WZ-54+k*6.5,2.4,4.6);tree(W,S,WX+90,WZ-54+k*6.5+3.2,4+rnd())}
+ const ccx=WX+46,ccz=WZ-10+40,q=(r,a)=>[ccx+r*Math.sin(a),ccz-r*Math.cos(a)];
+ for(let i=0;i<46;i++){const a=(i+.5)/46*Math.PI/2,[x,z]=q(31.2,a);W.box(x,0,z,1.25,.95,1.25,HED)}
+ for(let i=0;i<120;i++){const a=rnd()*Math.PI/2,[x,z]=q(32.6+rnd()*1.6,a);W.box(x,0,z,.3,.25+rnd()*.25,.3,rnd()<.3?HED:pick(FL))}
+ for(let i=0;i<6;i++){const a=(i+.5)/6*Math.PI/2,[x,z]=q(35.5,a);tree(W,S,x,z,5+rnd()*2)}}
 for(const[x,z]of[[WX+40,-74],[WX+44,-72],[WX-60,-44],[WX-64,-40],[WX-58,-30],[WX+80,-32],[WX+84,-28],[WX-66,4],[WX-60,8],[WX-48,6],[WX+22,8],[WX+30,6],[WX+76,4],[WX+84,8],[WX+92,-6]])tree(W,S,x,z,5.5+rnd()*2);
 for(const[x,z]of[[WX+56,-30],[WX+62,-27],[WX+70,-31],[WX+66,-20],[WX+78,-24],[WX+58,-12],[WX+86,-14],[WX+74,-6],[WX+60,0],[WX+90,-2],[WX+82,8],[WX+52,10],[WX+40,14],[WX+96,14],[WX+70,16]])tree(W,S,x+rnd()*2,z+rnd()*2,5.5+rnd()*2.5);
 for(const[x,z]of[[WX-30,-11],[WX-29,-10.4],[WX+58,-30],[CX-12,38.5],[CX+5,44],[CX+3,52],[DX-30,-16],[DX-28,-15.5],[DX+30,-2],[PX+30,-38],[PX-10,-40],[RX+58,-4],[RX+70,-17]])person(W,x+rnd(),z+rnd());
