@@ -27,6 +27,9 @@ for f0 in bm.faces:
     lo = Vector((min(p.x for p in P), min(p.y for p in P), min(p.z for p in P))); hi = Vector((max(p.x for p in P), max(p.y for p in P), max(p.z for p in P)))
     crowns.append(((lo + hi) / 2, hi - lo)); drop += isl
 bmesh.ops.delete(bm, geom=drop, context='FACES_ONLY'); bm.to_mesh(me); bm.free(); me.update()
+if crowns: src['crowns'] = [x for c, sz in crowns for x in (*c, *sz)]          # remember crowns, so the script can be run again
+elif 'crowns' in src:
+    q = list(src['crowns']); crowns = [(Vector(q[i:i + 3]), Vector(q[i + 3:i + 6])) for i in range(0, len(q), 6)]
 # foliage clusters
 rnd = random.Random(11); out = bmesh.new()
 def ball(c, r, sub):
