@@ -15,7 +15,7 @@ halo, spots = bpy.data.objects.get('logo_backlight'), [bpy.data.objects.get(n) f
 az = math.atan2(-0.62, -0.42)
 def sun_dir(el): return Vector((math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)))
 STATES = {   # elevation, sun energy, sun colour, sky colour, sky strength, windows, lobby, halo W, spots W, exposure
- 'day':     (math.radians(38), 4.6, (1.0, 0.94, 0.85), (0.6, 0.7, 0.86), 0.9, 0.25, 0.4, 0, 0, 0.0),
+ 'day':     (math.radians(34), 6.0, (1.0, 0.86, 0.66), (0.55, 0.66, 0.86), 0.5, 0.25, 0.4, 0, 0, 0.0),   # warm, contrasty sun
  'evening': (math.radians(9), 2.6, (1.0, 0.58, 0.32), (0.42, 0.47, 0.62), 0.4, 5.0, 4.0, 1500, 1400, 0.25),
 }
 def clear(idb):
@@ -40,6 +40,11 @@ def apply(st, frame=None):
     for s in spots:
         if s: s.data.energy = sw; key(s.data, 'energy')
     sc.view_settings.exposure = ex; key(sc.view_settings, 'exposure')
+if sun: sun.data.angle = math.radians(2.5)           # crisp but soft-edged shadows
+try: sc.view_settings.look = 'Medium High Contrast'
+except Exception: pass
+for c in bpy.data.collections:                       # only one set of gardens in the render
+    if c.name.startswith('gardens_soft'): c.hide_render = True
 if MODE == 'sunset':
     apply('day', F0); apply('day', F0 + int((F1 - F0) * 0.15)); apply('evening', F1)
 else:
