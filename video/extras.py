@@ -25,24 +25,18 @@ if not bpy.data.objects.get('trees') and not bpy.data.meshes.get('mesh_0t'):
         if fc is not None:
             T = np.array([lin(H(h)) for h in TREE_HEX])
             sel = (np.abs(fc[:, None, :] - T[None]).max(2) < 0.01).any(1)
-            bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
-            # new mesh with the tree faces
-            tm = bpy.data.meshes.new('mesh_trees'); tb = bmesh.new()
-            vmap = {}; lay = bm.faces.layers.float_color.get('Col') if hasattr(bm.faces.layers, 'float_color') else None
-            for f in bm.faces:
-                if not sel[f.index]: continue
-                vs = []
-                for v in f.verts:
-                    if v.index not in vmap: vmap[v.index] = tb.verts.new(v.co)
-                    vs.append(vmap[v.index])
-                try: tb.faces.new(vs)
-                except ValueError: pass
-            tb.to_mesh(tm); tb.free()
+            co = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+            ls = np.zeros(len(me.polygons), np.int64); me.polygons.foreach_get('loop_start', ls)
+            lt = np.zeros(len(me.polygons), np.int64); me.polygons.foreach_get('loop_total', lt)
+            lv = np.zeros(len(me.loops), np.int64); me.loops.foreach_get('vertex_index', lv)
+            idx = np.nonzero(sel)[0]; faces = [lv[ls[i]:ls[i] + lt[i]].tolist() for i in idx]
+            used = sorted({v for f in faces for v in f}); remap = {v: k for k, v in enumerate(used)}
+            tm = bpy.data.meshes.new('mesh_trees'); tm.from_pydata(co[used].tolist(), [], [[remap[v] for v in f] for f in faces])
             colors = fc[sel]
-            if len(tm.polygons) == len(colors):
-                a = tm.attributes.new('Col', 'FLOAT_COLOR', 'FACE'); a.data.foreach_set('color', np.concatenate([colors, np.ones((len(colors), 1))], 1).astype(np.float32).ravel())
-                for nm in ('rough', 'coat', 'metal', 'emit'):
-                    b = tm.attributes.new(nm, 'FLOAT', 'FACE'); b.data.foreach_set('value', np.full(len(colors), 0.6 if nm == 'rough' else 0.0, np.float32))
+            a = tm.attributes.new('Col', 'FLOAT_COLOR', 'FACE'); a.data.foreach_set('color', np.concatenate([colors, np.ones((len(colors), 1))], 1).astype(np.float32).ravel())
+            for nm in ('rough', 'coat', 'metal', 'emit'):
+                b = tm.attributes.new(nm, 'FLOAT', 'FACE'); b.data.foreach_set('value', np.full(len(colors), 0.6 if nm == 'rough' else 0.0, np.float32))
+            bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
             if paint: tm.materials.append(paint)
             # remove the tree faces from the world mesh
             bmesh.ops.delete(bm, geom=[f for f in bm.faces if sel[f.index]], context='FACES_ONLY')
