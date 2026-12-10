@@ -90,7 +90,7 @@ def hold(p, n):
     return [dict(p) for _ in range(n)]
 
 # ------------------------------------------------------------------ lanes
-UP_X, DOWN_X = 319.0, 325.5   # two-way exit driveway: trucks come up on the left, go down on the right
+UP_X, DOWN_X = 319.0, 322.0   # exit driveway centre line (keeps the trucks off the curved walkway)
 LANE_OUT_DOCK = 10.0
 DOCK_DEFAULT = (297.5, 21.5)          # tractor (fifth wheel) when parked at the dock, facing the yard (-y)
 LANE_IN_DOCK = 10.0            # arrival lane for dock trucks
