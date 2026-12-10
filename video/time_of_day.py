@@ -15,7 +15,7 @@ halo, spots = bpy.data.objects.get('logo_backlight'), [bpy.data.objects.get(n) f
 az = math.atan2(-0.62, -0.42)
 def sun_dir(el): return Vector((math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)))
 STATES = {   # elevation, sun energy, sun colour, sky colour, sky strength, windows, lobby, halo W, spots W, exposure
- 'day':     (math.radians(58), 4.2, (1.0, 0.97, 0.92), (0.62, 0.72, 0.86), 1.0, 0.25, 0.4, 0, 0, -0.1),
+ 'day':     (math.radians(38), 4.6, (1.0, 0.94, 0.85), (0.6, 0.7, 0.86), 0.9, 0.25, 0.4, 0, 0, 0.0),
  'evening': (math.radians(9), 2.6, (1.0, 0.58, 0.32), (0.42, 0.47, 0.62), 0.4, 5.0, 4.0, 1500, 1400, 0.25),
 }
 def clear(idb):
