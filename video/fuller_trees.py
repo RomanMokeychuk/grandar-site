@@ -1,7 +1,7 @@
 # Fuller, more natural trees: every low-poly crown is replaced by a lumpy cluster of foliage balls
 # with a leafy material (colour variation, soft light through the leaves, fine bump). Trunks stay.
 FULL = 1.15        # crown size multiplier (1.0 = same as before)
-DETAIL = 3         # 2 = lighter for an old Mac, 3 = nicer
+DETAIL = 2         # 2 = light (good for an old Mac), 3 = nicer but heavy
 import bpy, bmesh, random, math
 import numpy as np
 from mathutils import Vector, noise
@@ -36,11 +36,12 @@ def ball(c, r, sub):
     vs = bmesh.ops.create_icosphere(out, subdivisions=sub, radius=r)['verts']
     seed = Vector((rnd.random() * 50, rnd.random() * 50, rnd.random() * 50))
     for v in vs:
-        n = v.co.normalized(); k = noise.noise(v.co * (1.6 / max(r, .3)) + seed) * 0.28 + noise.noise(v.co * (4 / max(r, .3)) + seed) * 0.08
+        k = noise.noise(v.co * (1.6 / max(r, .3)) + seed) * 0.28 + noise.noise(v.co * (4 / max(r, .3)) + seed) * 0.08
         v.co = c + v.co * (1 + k)
+FOCUS = Vector((300, 40, 0))     # only trees around the warehouse yard (what the camera sees) get new crowns
 for c, s in crowns:
     r = max(s.x, s.y, s.z * .8) / 2 * FULL
-    if r < 0.25: continue
+    if r < 0.25 or (Vector((c.x, c.y, 0)) - FOCUS).length > 130: continue
     c = c.copy(); c.z += r * 0.1
     ball(c, r * 0.78, DETAIL)
     for i in range(6 if r > 1 else 3):
