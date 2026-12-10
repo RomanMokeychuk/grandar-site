@@ -312,8 +312,9 @@ const C={gold:H('#c8962f'),gold2:H('#a8792a'),gr:H('#3b4245'),gr2:H('#5a6265'),d
  water:H('#b6c5cb'),tree:H('#3e9f8a'),tree2:H('#2f8c78'),trunk:H('#8a7a66'),bal:H('#b3aaa0'),rail:H('#6c7275'),glass:H('#2e3a40'),red:H('#a8573e'),blu:H('#5f7a8c'),grn:H('#6f8a6a'),yel:H('#d7a43a')};
 const BOXC=[C.gold,C.gold,C.gold,C.gr,C.gr,C.gr2,C.wh,C.wh2,C.blu,C.red,C.grn,C.lg];
 // tractor cab colours: each truck gets its own (TA 0 = keep the model's white)
+const P={gold:H('#c8962f'),gold2:H('#a8792a'),gph:H('#2e3438'),gry:H('#8d9496'),wht:H('#f4f3ef'),asp:H('#e3e3df')};
 const BR={red:H('#d8342a'),blue:H('#1f63c6'),orange:H('#ef7d1a'),gold:H('#dca524'),yel:H('#f2c22e'),graph:H('#2d3a42'),wine:H('#a3263a'),sky:H('#2f9fd8')};
-const CABS=[[BR.gold,1],[C.wh,0],[BR.red,1],[BR.blue,1],[BR.orange,1],[BR.graph,1],[BR.sky,1],[BR.wine,1]];
+const CABS=[[P.wht,0],[P.gold,1],[P.gph,1],[P.wht,0],[P.gold,1],[P.wht,0],[P.gph,1],[P.wht,0]];
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)];
 
 // ---------- geometry builder: interleaved position, normal, colour
@@ -355,7 +356,7 @@ W.flat(-900,-700,900,700,0,C.gnd);
 W.flat(-900,-700,-175,-58,-.6,C.water);
 W.box(-537.5,-2,-50,725,2.02,16,C.lg);                                   // quay wall + apron
 W.flat(-900,-42,-175,8,.02,C.asp);W.flat(-190,-36,-70,8,.02,C.asp);        // port & rail yards
-W.flat(-42,-34,44,10,.02,C.asp);W.flat(95,-26,170,26,.02,C.asp);W.flat(195,-36,352,8,.02,H('#c9cac6'));
+W.flat(-42,-34,44,10,.02,C.asp);W.flat(95,-26,170,26,.02,C.asp);W.flat(195,-36,352,8,.02,H('#d9dad6'));
 W.flat(-900,32,900,45,.03,C.road);                                        // highway
 for(let x=-900;x<900;x+=9)W.flat(x,38.35,x+4.5,38.65,.05,C.wh);
 W.flat(-900,32.2,900,32.45,.05,C.wh);W.flat(-900,44.55,900,44.8,.05,C.wh);
@@ -407,7 +408,8 @@ const cParked=[{x:CX-20,z:-12,k:'tent',r:0},{x:CX-6,z:-12,k:'cont',r:0},{x:CX+8,
 // --- warehouse with docks and a forklift area
 const Wg=new G(),Ws=new G(),WPOS=[];(function(){const x0=WX-50,x1=WX+50;Wg.flat(x0,-42,x1,-10,.035,H('#d5d8d6'));for(const[x,z,w,d]of[[WX,-10.2,100,.4],[WX,-41.8,100,.4],[x0+.2,-26,.4,32],[x1-.2,-26,.4,32]])Wg.box(x,0,z,w,12,d,C.wh2,C.wh2);shadowBox(Ws,WX,-26,100,32,12);
  for(let r=0;r<5;r++){const z=-37+r*5.4;for(let x=x0+6;x<x1-6;x+=3){for(const s of[-.6,.6])Wg.box(x,0,z+s,.12,7,.12,C.gold2);}Wg.box((x0+x1)/2,0,z,x1-x0-12,.06,1.3,C.gr2);for(let k=0;k<3;k++){Wg.box((x0+x1)/2,2.3*k+1.9,z,x1-x0-12,.1,1.3,C.gr2);for(let x=x0+6.6;x<x1-6.6;x+=1.05)if(rnd()<.75){const hh=.6+rnd()*.8;Wg.box(x,2.3*k+(k?2:0)+.05,z,.9,hh,1,pick([H('#c9a06a'),H('#b98d58'),H('#d8b98a'),C.wh2]))}}}
-Wg.box(WX-7,4.9,-9.96,86,7.4,.14,H('#b07c1c'));for(let x=x0+1.5;x<x1-14;x+=2.4)Wg.box(x,4.9,-9.88,.04,7.4,.03,H('#9c6d18'));Wg.box(WX-7,0,-9.97,86,4.9,.12,H('#3d4347'));Wg.box(WX-7,4.75,-9.9,86,.18,.22,H('#2a2f32'));
+Wg.box(WX-7,4.9,-9.96,86,7.3,.14,P.gold);for(let x=x0+1.2;x<x1-14;x+=2.4)Wg.box(x,4.9,-9.87,.07,7.3,.05,P.gold2);Wg.box(WX-7,0,-9.97,86,4.9,.12,H('#3a4044'));Wg.box(WX-7,4.7,-9.84,86,.22,.32,P.gph);
+ Wg.box(WX-7,12.1,-9.72,86.6,.95,.75,P.gph);Wg.box(WX-7,12.02,-9.36,86.6,.08,.06,P.gold);Wg.box(WX,12.1,-42.1,100.8,.95,.75,P.gph);Wg.box(x0-.12,12.1,-26,.75,.95,32.9,P.gph);Wg.box(x0+.55,0,-9.85,1.3,12.2,.6,P.gph);
  // dock doors with rubber shelters, levellers and bumpers
  const SH=H('#2b3033'),PAN=H('#dcdedc');
  for(let x=x0+5;x<x1-15;x+=6.2){const FRc=H('#2b3034'),DRc=H('#565d62'),RBc=H('#40464a');
@@ -418,15 +420,17 @@ Wg.box(WX-7,4.9,-9.96,86,7.4,.14,H('#b07c1c'));for(let x=x0+1.5;x<x1-14;x+=2.4)W
  // wall panels, roof parapet
  
  for(let z=-40;z<-11;z+=2.5)Wg.box(x0-.02,0,z,.04,12,.05,PAN);
- for(const[x,z,w,d]of[[WX,-10.1,100.4,.5],[WX,-41.9,100.4,.5],[x0,-26,.5,32.4],[x1,-26,.5,32.4]])Wg.box(x,12,z,w,.5,d,H('#eceeec'),H('#eceeec'));
- // office end facing the camera: glass rows and a gold entrance portal
- // office block: taller, white tiles, warm lit windows (like the Emons office end)
- const OF=H('#f2f2ef'),TL=H('#dcdedb'),WIN=H('#33444f'),REF=H('#6d8592'),FR=H('#2f3538'),ox0=x1-14;Wg.box(x1-7,0,-26,14,15.5,32.4,OF,H('#e3e4e1'));Wg.box(x1-7,15.5,-26,14.4,.5,32.8,H('#eceeec'));Wg.box(x1-7,16,-30,6,1.2,4,H('#c9cdcc'));
- for(let y=1.25;y<15.5;y+=1.25){Wg.box(x1+.01,y,-26,.02,.03,32.3,TL);Wg.box(x1-7,y,-9.79,13.9,.03,.02,TL)}for(let z=-41.6;z<-10;z+=1.5)Wg.box(x1+.01,0,z,.02,15.5,.03,TL);for(let x=ox0+.7;x<x1;x+=1.5)Wg.box(x,0,-9.79,.03,15.5,.02,TL);
- for(let y of[2.4,5.6,8.8,12])for(let z=-39.5;z<-17;z+=3.1){Wg.box(x1+.03,y-.1,z,.04,2.1,2.2,FR);Wg.box(x1+.06,y,z,.04,1.9,2,WIN);Wg.box(x1+.07,y+1.25,z,.04,.55,2,REF);WPOS.push([x1+.1,y,z+WZ,0])}
- for(let y of[5.6,8.8,12])for(let x=ox0+2;x<x1-1;x+=3.1){Wg.box(x,y-.1,-9.78,2.2,2.1,.04,FR);Wg.box(x,y,-9.75,2,1.9,.04,WIN);Wg.box(x,y+1.25,-9.74,2,.55,.04,REF);WPOS.push([x,y,-9.7+WZ,1])}
- Wg.box(x1+1.4,0,-14,2.8,4.4,4.6,H('#c08f2f'),H('#c08f2f'));Wg.box(x1+2.81,0,-14,.04,3,2,C.glass);Wg.box(x1+1.4,4.4,-14,3,.2,4.8,C.gold2);shadowBox(Ws,x1+1.4,-14,2.8,4.6,4.4);
- for(const s of[-1,1])Wg.box(x1+4,0,-14+s*3.4,.6,.5,.6,C.lg);
+ // office block: white volume with glass ribbon windows (graphite mullions), a graphite crown, a gold corner fin and a gold entrance portal
+ const GL=H('#2f3e48'),LOB=[1.12,.82,.44],ox0=x1-14;Wg.box(x1-7,0,-26,14,16,32.4,P.wht,H('#d6d8d6'));for(const[x,z,w,d]of[[x1-7,-9.95,14.7,.6],[x1-7,-42.05,14.7,.6],[x1+.05,-26,.6,33.1],[ox0-.05,-26,.6,33.1]])Wg.box(x,16,z,w,.95,d,P.gph);Wg.box(x1-7,16.95,-30,6,1.2,4,P.gry);
+ for(const y of[1,4.8,8.6,12.4]){
+  Wg.box(x1+.02,y,-26.9,.06,3,28.6,GL);Wg.box(x1+.09,y-.12,-26.9,.12,.14,28.8,P.gph);Wg.box(x1+.09,y+3,-26.9,.12,.14,28.8,P.gph);
+  for(let z=-41.2;z<=-12.5;z+=1.6){Wg.box(x1+.09,y,z,.1,3,.09,P.gph);if(z+1.6<=-12.5&&!(y<4&&z>-18))WPOS.push([x1+.13,y+.12,z+.8+WZ,0])}
+  Wg.box(x1-7.4,y,-9.78,12,3,.06,GL);Wg.box(x1-7.4,y-.12,-9.7,12.2,.14,.12,P.gph);Wg.box(x1-7.4,y+3,-9.7,12.2,.14,.12,P.gph);
+  for(let x=ox0+.6;x<=x1-1.6;x+=1.5){Wg.box(x,y,-9.7,.09,3,.1,P.gph);if(x+1.5<=x1-1.3)WPOS.push([x+.75,y+.12,-9.66+WZ,1])}}
+ Wg.box(x1-.15,0,-9.85,.6,17,.6,P.gold);
+ for(const s of[-1,1])Wg.box(x1+1.4,0,-14.6+s*3.2,2.8,5.6,.55,P.gold);Wg.box(x1+1.4,5.1,-14.6,2.8,.7,6.95,P.gold);Wg.box(x1+2.6,5.8,-14.6,5.2,.2,8.4,P.gph);
+ Wg.box(x1+.1,0,-14.6,.05,5,5.8,GL);Wg.box(x1+.14,.05,-14.6,.03,4.8,5.6,LOB);for(const z of[-16.6,-14.6,-12.6])Wg.box(x1+.17,0,z,.06,5,.08,P.gph);
+ for(const s of[-1,1])Wg.box(x1+5.2,0,-14.6+s*3.8,.6,.5,.6,P.gry);
  office(x0-14,-30+WZ,12,12,9)})();
 const DOOR=i=>WX-45+6.2*i,wParked=[0,2,6,10,11].map((d,i)=>({x:DOOR(d),z:-25.8,k:i%3===1?'ref':'tent'}));wParked[2].k='jumbo';wParked[4].k='jumbo';wParked[0].k='tent';wParked[1].k='ref';wParked[3].k='tentk';wParked[1].k='contw';wParked.forEach((p,i)=>{p.cab=[CABS[2],CABS[1],CABS[0],CABS[3],CABS[4]][i];p.v=i===4?1:0});
 
@@ -514,7 +518,7 @@ function trailer(g,k){const X0=-8.2,X1=5.4,Lx=X1-X0,cx=(X0+X1)/2;
   g.box(X0+.05,.98,s*.95,.06,.2,.32,RED);g.box(-8.0,.25,s*1.08,.05,.6,.42,RUB)}
  g.box(X0+.2,.48,0,.16,.16,2.3,C.dk);
  for(const s of[-1,1])for(const x of[-7.1,-5.8,-4.5])wheel(g,x,.52,s*1.02,s,.5,.38)}
-const CONTC={cont:H('#1f63c6'),contg:H('#dca524'),contb:H('#1e8f62'),contw:H('#ef7d1a'),contr:H('#c9302a')};
+const CONTC={cont:P.gph,contg:P.gold,contb:P.wht,contw:P.gold,contr:P.gph};
 const TR={},TT2={},TL2={},KP=4.3,shX=(g,d)=>{for(let i=0;i<g.a.length;i+=9)g.a[i]+=d;return g};for(const k of['tent','ref','cont','contg','contb','contw','contr']){const col=k==='cont'?C.gr:k==='ref'?C.wh:C.gold,g=new G();tractor(g,col);trailer(g,k);TR[k]=g;const a=new G();tractor(a,col);TT2[k]=shX(a,-KP);const b=new G();trailer(b,k);TL2[k]=shX(b,-KP)}
 const TRS=new G();shadowBox(TRS,-.1,0,16.6,2.6,4.2,.07);
 // forklift with a seated driver
@@ -676,7 +680,7 @@ function render(now){const t=calm()?40:now/1000;TMv=t;const v=view(now);sx+=(mx-
  if(near(WX,WZ)){WALK.forEach(([p,q],i)=>{const c=wrap(t/(16+i*3)+i*.3,0,1),k=c<.5?c*2:2-c*2,x=lerp(p[0],q[0],k),z=lerp(p[1],q[1],k);draw(M.ppl,x,0,z,(c<.5?0:Math.PI)+ang(p,q))})}
  // warehouse roof and an inside forklift
  if(near(WX,-26+WZ)){roofK+=((cur===1&&k0<0?1:0)-roofK)*(calm()?1:.035);if(roofK<.995){const u=ease(roofK);draw(M.roof,u*14,u*46,WZ-u*18)}if(roofK>.3){const fx=WX+Math.sin(t*.35)*36;draw(M.fk,fx,0,-28.4+WZ,Math.cos(t*.35)>0?0:Math.PI);draw(M.fkf,fx,.1,-28.4+WZ,Math.cos(t*.35)>0?0:Math.PI)}}
- if(near(WX,WZ))WPOS.forEach(([x,y,z,f],i)=>{const ph=Math.floor(t/(7+i%6*2.3)+i*.61),r=Math.sin(i*12.9898+ph*78.233)*43758.5453;if(r-Math.floor(r)>.42)draw(f?M.wls:M.wle,x,y,z)});
+ if(near(WX,WZ))WPOS.forEach(([x,y,z,f],i)=>{const ph=Math.floor(t/(7+i%6*2.3)+i*.61),r=Math.sin(i*12.9898+ph*78.233)*43758.5453;if(r-Math.floor(r)>.38)draw(f?M.wls:M.wle,x,y,z)});
  if(!SMOK){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);}
  passes(e,cv.width,cv.height);
  if(!SMOK){gl.uniform1f(U.SH,.13);for(const[m,Mx]of[[M.S,I],...SHQ.map(([m,x,z,a])=>[m,mat(x,0,z,a)])]){bind(m);gl.uniformMatrix4fv(U.M,false,Mx);gl.drawArrays(gl.TRIANGLES,0,m.n)}gl.uniform1f(U.SH,0);gl.depthMask(true);gl.disable(gl.BLEND)}
@@ -692,7 +696,7 @@ function logoTex(gray,gold,word,shd){const cv=document.createElement('canvas');c
  x.save();x.translate(x0-79*ms,(LH_-mh)/2-54*ms);x.scale(ms,ms);x.fillStyle=gray;x.fill(new Path2D(LOGO_D));x.fillStyle=gold;x.fill(new Path2D(LOGO_G));x.restore();
  x.save();x.translate(x0+377*ms+70-14*ws,(LH_-118*ws)/2-434*ws);x.scale(ws,ws);x.fillStyle=word;x.fill(new Path2D(LOGO_W),'evenodd');x.restore();
  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);return t}
-const LT={s:logoTex('#fff9ec','#fff9ec','#fff9ec','rgba(70,42,0,.55)'),w:logoTex('#ffffff','#ffffff','#ffffff','rgba(0,0,0,.25)'),c:logoTex('#8d9496','#c8962f','#3b4245')};
+const LT={s:logoTex('#fff9ec','#fff9ec','#fff9ec','rgba(70,42,0,.55)'),w:logoTex('#ffffff','#ffffff','#ffffff','rgba(0,0,0,.25)'),g:logoTex('#d9a93e','#d9a93e','#d9a93e','rgba(0,0,0,.3)'),c:logoTex('#8d9496','#c8962f','#3b4245')};
 const qbuf=a=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return{b,n:a.length/5}};
 // one decal on each side of a body: centre x, height h, bottom y0, half width zh (text reads left to right from both sides)
 function sides(cx,h,y0,zh){const w=h*LW_/LH_,x0=cx-w/2,x1=cx+w/2,y1=y0+h;return qbuf([x0,y0,zh,0,1, x1,y0,zh,1,1, x1,y1,zh,1,0, x0,y0,zh,0,1, x1,y1,zh,1,0, x0,y1,zh,0,0,
@@ -708,7 +712,7 @@ function drawName(e){DQ.push([DEC.wall,0,0,0,'s']);drawDecals(e)}
 
 
 // warehouse roof lifts away on the warehouse tab to show the racks inside
-const ROOF=new G();(function(g){const x0=WX-50,x1=WX+50;g.box(WX,11.6,-26,100.6,.6,32.6,H('#4e5356'),H('#4b5053'));for(let x=x0+10;x<x1-20;x+=14){g.box(x,12.2,-31,4,1.3,3,H('#c9cdcc'));g.box(x+5,12.2,-21,2,.8,2,H('#bfc3c2'));g.box(x+2,12.2,-14,1.2,1.6,1.2,H('#3a3f42'))}})(ROOF);
+const ROOF=new G();(function(g){const x0=WX-50,x1=WX+50;g.box(WX,11.6,-26,100.6,.6,32.6,H('#4e5356'),H('#4b5053'));for(let x=x0+8;x<x1-18;x+=9)g.box(x,12.2,-26,1.8,.35,22,H('#9fb2bc'),H('#9fb2bc'));for(let x=x0+10;x<x1-20;x+=14){g.box(x,12.2,-31,4,1.3,3,H('#c9cdcc'));g.box(x+5,12.2,-21,2,.8,2,H('#bfc3c2'));g.box(x+2,12.2,-14,1.2,1.6,1.2,H('#3a3f42'))}})(ROOF);
 let roofK=0;
 
 // ---------- textured tractor (Hunyuan3D, generated from our own picture): loaded from models/, tinted per fleet colour
@@ -743,18 +747,18 @@ function shapeLoad(file,paint){return fetch(new URL('models/'+file,location.href
  paint(tris);frame()}).catch(()=>{})}
 const WHT=H('#f1f2f0');
 shapeLoad('reefer.bin',T=>{const g=new G();for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.12?C.dk:(cx>1.0&&cy>1.3)?C.gr2:(cy<1.34&&Math.abs(cz)>1.0)?C.gold:WHT);M.l_ref=mk(g)});
-shapeLoad('tent.bin',T=>{for(const[k,cur,st]of[['tent',H('#1f63c6'),BR.gold],['tentg',H('#dca524'),C.gr],['tentk',H('#d8342a'),BR.gold]]){const g=new G();for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.12?C.dk:(cy<1.36&&Math.abs(cz)>1.0)?st:cy>3.85?cur.map(v=>Math.min(1,v*1.05)):cur);M['l_'+k]=mk(g)}});
+shapeLoad('tent.bin',T=>{for(const[k,cur,st]of[['tent',P.wht,P.gold],['tentg',P.gold,P.gph],['tentk',P.gph,P.gold]]){const g=new G();for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.12?C.dk:(cy<1.36&&Math.abs(cz)>1.0)?st:cy>3.85?cur.map(v=>Math.min(1,v*1.05)):cur);M['l_'+k]=mk(g)}});
 //shapeLoad('container.bin',T=>{for(const k in CONTC){const g=new G(),cc=CONTC[k];for(const[a,b,c,cx,cy,cz]of T)g.poly(a,b,c,cy<1.35?C.dk:cc.map(v=>v*(.97+.06*((Math.floor(cx*2.4)&1)))));M['l_'+k]=mk(g)}});
-const LOGO={tent:'w',tentg:'w',tentk:'w',ref:'c',cont:'w',contg:'w',contb:'w',contw:'w',contr:'w'};
+const LOGO={tent:'c',tentg:'w',tentk:'g',ref:'c',cont:'g',contg:'w',contb:'c',contw:'w',contr:'g'};
 const TINT={tentg:[C.wh,0],tentk:[C.gold,1],tent:[C.gold,1],ref:[C.wh,0],cont:[C.gr,1],contg:[C.gr,1],contb:[C.wh,0],contw:[C.gold,1],contr:[C.gr,1]};
 function rig(k,x,z,a1,a2,cab){draw(M['l_'+k],x,0,z,a2);if(LOGO[k])DQ.push([k.startsWith('cont')?DEC.ctr:DEC.trl,x,z,a2,LOGO[k]]);if(TRK.ready){const t=cab||TINT[k];TQ.push([x,z,a1,t[0],t[1]])}else draw(M['t_'+k],x,0,z,a1)}
 function rigC(k,cx,cz,a,cab){rig(k,cx+Math.cos(a)*KP,cz-Math.sin(a)*KP,a,a,cab)}
 // ---------- road train (Jumbo / сцепка): rigid truck with a 7.7 m body + centre-axle drawbar trailer. Origin = hitch point, front = +x.
 const JTS=new G(),JLS=new G(),JCAB=5.6,JV=[];
 // two body colours; the drawbar trailer runs on 3 axles: one steering axle under the front, a tandem at the rear
-for(const bc of[BR.red,BR.blue]){const JT=new G(),JL=new G(),b=bc,line=bc.map(v=>v*.86),top=bc.map(v=>Math.min(1,v*1.08));
+for(const[bc,stc]of[[P.gold,P.gph],[P.gph,P.gold]]){const JT=new G(),JL=new G(),b=bc,line=bc.map(v=>v*.86),top=bc.map(v=>Math.min(1,v*1.08));
  function body(g,x0,x1){const cx=(x0+x1)/2,L=x1-x0;g.box(cx,1.22,0,L,2.8,2.52,b,top);g.box(cx,1.15,0,L,.16,2.56,C.dk);g.box(cx,3.98,0,L,.06,2.56,line);
-  for(const s of[-1,1]){for(let x=x0+.5;x<x1-.3;x+=1.13)g.box(x,1.32,s*1.262,.05,2.6,.02,line);g.box(cx,1.32,s*1.264,L-.4,.2,.02,BR.gold)}
+  for(const s of[-1,1]){for(let x=x0+.5;x<x1-.3;x+=1.13)g.box(x,1.32,s*1.262,.05,2.6,.02,line);g.box(cx,1.32,s*1.264,L-.4,.2,.02,stc)}
   g.box(x0-.01,1.3,0,.03,2.6,.04,line);for(const s of[-1,1])g.box(x0+.05,.98,s*.95,.06,.2,.32,RED)}
  body(JT,.35,7.55);JT.box(1.8,.62,0,3.6,.38,.9,C.dk);JT.box(.15,.45,0,.4,.5,.6,C.dk);JT.box(.4,.55,0,.4,.4,2.4,C.dk);
  for(const s of[-1,1]){JT.box(3,.62,s*1.2,2.6,.08,.04,C.lg);JT.box(3,.86,s*1.2,2.6,.08,.04,C.lg)}
@@ -764,11 +768,11 @@ for(const bc of[BR.red,BR.blue]){const JT=new G(),JL=new G(),b=bc,line=bc.map(v=
  JV.push([mk(JT),mk(JL)])}
 shadowBox(JTS,4.8,0,9.8,2.6,4.1,.07);shadowBox(JLS,-5.6,0,8.4,2.6,4.1,.07);
 M.jts=mk(JTS);M.jls=mk(JLS);
-function jumbo(x,z,a1,a2,SHQ,cab,v=0){cab=cab||CABS[0];const[jt,jl]=JV[v%2];draw(jt,x,0,z,a1);draw(jl,x,0,z,a2);DQ.push([DEC.jt,x,z,a1,'w']);DQ.push([DEC.jl,x,z,a2,'w']);const cx=x+Math.cos(a1)*JCAB,cz=z-Math.sin(a1)*JCAB;
+function jumbo(x,z,a1,a2,SHQ,cab,v=0){cab=cab||CABS[0];const[jt,jl]=JV[v%2];draw(jt,x,0,z,a1);draw(jl,x,0,z,a2);DQ.push([DEC.jt,x,z,a1,v%2?'g':'w']);DQ.push([DEC.jl,x,z,a2,v%2?'g':'w']);const cx=x+Math.cos(a1)*JCAB,cz=z-Math.sin(a1)*JCAB;
  if(TRK.ready)TQ.push([cx,cz,a1,cab[0],cab[1]]);else draw(M.t_tent,cx,0,cz,a1);if(SHQ){SHQ.push([M.jts,x,z,a1]);SHQ.push([M.jls,x,z,a2])}}
 
 // single container meshes for crane loads
-M.roof=mk(ROOF);{const LW=[1.12,.8,.42],a=new G(),b=new G();a.box(0,0,0,.03,1.9,2,LW);b.box(0,0,0,2,1.9,.03,LW);M.wle=mk(a);M.wls=mk(b)}M.ppl=mk((()=>{const g=new G();person(g,0,0);return g})());M.cont1=mk((()=>{const g=new G();g.box(0,0,0,12.2,2.56,2.42,C.gold,C.gold);return g})());
+M.roof=mk(ROOF);{const LW=[1.12,.8,.42],a=new G(),b=new G();a.box(0,0,0,.03,2.76,1.5,LW);b.box(0,0,0,1.4,2.76,.03,LW);M.wle=mk(a);M.wls=mk(b)}M.ppl=mk((()=>{const g=new G();person(g,0,0);return g})());M.cont1=mk((()=>{const g=new G();g.box(0,0,0,12.2,2.56,2.42,C.gold,C.gold);return g})());
 M.cont1b=mk((()=>{const g=new G();g.box(0,0,0,12.2,2.56,2.42,C.gr,C.gr);return g})());
 // hotspots follow the scene
 function proj(p){const m=VPm,x=m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],y=m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return w<=0?null:[(x/w*.5+.5)*CW,(1-(y/w*.5+.5))*CH]}
