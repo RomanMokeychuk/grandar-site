@@ -1,18 +1,31 @@
 # Opens the rear doors of ONE parked trailer.
 # How: in Blender click the trailer body (not the tractor), then run this script.
-# If the doors appear at the front (by the tractor), change END to -1 and run again.
-END = 1          # 1 or -1: which end of the trailer is the rear
+# The rear end is found automatically (the end farther from the tractor). Old doors on other trailers are removed,
+# so only one trailer is open. To remove all doors: set REMOVE_ONLY = True.
+END = 0          # 0 = auto; 1 or -1 to force an end
+REMOVE_ONLY = False
 OPEN_DEG = 100   # how wide the doors are open
 import bpy, math
 from mathutils import Vector
 o = bpy.context.active_object
+for x in [x for x in bpy.data.objects if x.get('gd_door')]: bpy.data.objects.remove(x)
+if REMOVE_ONLY: raise SystemExit(print('[grandar] all doors removed'))
 assert o and o.type == 'MESH', 'Select the trailer body first'
-for c in list(o.children):
-    if c.get('gd_door'): bpy.data.objects.remove(c)
+assert max(o.dimensions) < 30, 'This is not a trailer (%s) - click the trailer body itself' % o.name
 bb = [Vector(v) for v in o.bound_box]
 mn = Vector((min(v.x for v in bb), min(v.y for v in bb), min(v.z for v in bb))); mx = Vector((max(v.x for v in bb), max(v.y for v in bb), max(v.z for v in bb)))
 size = mx - mn
 ax = 0 if size.x >= size.y else 1; side = 1 - ax          # long axis and the cross axis (local)
+if END == 0:   # auto: rear = the end farther from the nearest tractor
+    tr = [x for x in bpy.data.objects if x.type == 'MESH' and x is not o and any(m and m.name.startswith('GD_tractor') for m in x.data.materials)]
+    def ctr(x): return x.matrix_world @ (sum((Vector(v) for v in x.bound_box), Vector()) / 8)
+    ends = []
+    for e in (mx[ax], mn[ax]):
+        p = (mn + mx) / 2; p[ax] = e; ends.append(o.matrix_world @ p)
+    if tr:
+        near = min(tr, key=lambda x: (ctr(x) - (ends[0] + ends[1]) / 2).length)
+        END = 1 if (ends[0] - ctr(near)).length > (ends[1] - ctr(near)).length else -1
+    else: END = 1
 endc = mx[ax] if END > 0 else mn[ax]
 z0 = mn.z + size.z * 0.28; z1 = mx.z - size.z * 0.03       # doors cover the box, not the wheels
 h = z1 - z0; w = size[side] / 2
