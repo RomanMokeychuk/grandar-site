@@ -1,5 +1,5 @@
 # Bring the camera closer without breaking its slow drift. Values are absolute (relative to the original camera).
-ZOOM = 1.25       # 1.0 = original, 1.25 = 25% closer, 1.5 = much closer
+ZOOM = 1.15       # 1.0 = original, 1.25 = 25% closer, 1.5 = much closer
 SHIFT_X = 0.0     # frame left/right: +0.05 moves the picture to the left, -0.05 to the right
 SHIFT_Y = 0.0     # frame up/down:   +0.05 moves the picture down,   -0.05 up
 import bpy
