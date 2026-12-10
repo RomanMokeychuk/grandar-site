@@ -22,15 +22,17 @@ def prim(kind, loc, size, m, name='part', parent=None, **kw):
     if kw.get('rot'): o.rotation_euler = kw['rot']
     for c in list(o.users_collection): c.objects.unlink(o)
     coll.objects.link(o)
-    if kind in ('cyl', 'sph'): bpy.ops.object.shade_smooth() if False else [setattr(p, 'use_smooth', True) for p in o.data.polygons]
-    if parent: o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted()
+    if kind in ('cyl', 'sph'):
+        for p in o.data.polygons: p.use_smooth = True
+    if parent: o.parent = parent          # parents are still at the origin while parts are added
     return o
 def person(x, y, face=0.0, vest='vest'):
-    root = bpy.data.objects.new('worker', None); coll.objects.link(root); root.location = (x, y, 0); root.rotation_euler = (0, 0, face)
-    for s in (-1, 1): prim('cyl', (x + s * .09 * math.cos(face), y + s * .09 * math.sin(face), .42), (.075, .075, .84), 'pants', 'leg', root)
-    prim('cyl', (x, y, 1.15), (.19, .14, .62), vest, 'body', root)
-    prim('sph', (x, y, 1.6), (.11, .11, .12), 'skin', 'head', root)
-    prim('sph', (x, y, 1.66), (.125, .125, .08), 'helmet', 'helmet', root)
+    root = bpy.data.objects.new('worker', None); coll.objects.link(root)
+    for s in (-1, 1): prim('cyl', (0, s * .09, .42), (.075, .075, .84), 'pants', 'leg', root)
+    prim('cyl', (0, 0, 1.15), (.14, .19, .62), vest, 'body', root)
+    prim('sph', (0, 0, 1.6), (.11, .11, .12), 'skin', 'head', root)
+    prim('sph', (0, 0, 1.66), (.125, .125, .08), 'helmet', 'helmet', root)
+    root.location = (x, y, 0); root.rotation_euler = (0, 0, face)
     return root
 rnd = random.Random(4)
 DOOR = lambda i: 217 + 6.2 * i
@@ -59,7 +61,7 @@ for sy in (-.3, .3): prim('box', (1.85, sy, .3), (1.1, .12, .06), 'dark', 'fk_fo
 prim('box', (1.85, 0, .38), (1.2, 1.0, .14), 'pallet', 'fk_pallet', fk); prim('box', (1.85, 0, .45 + .5), (1.05, .9, 1.0), 'wrap', 'fk_load', fk)
 for sx in (-.6, .6):
     for sy in (-.55, .55): prim('cyl', (sx, sy, .3), (.3, .3, .22), 'dark', 'fk_wheel', fk, rot=(math.radians(90), 0, 0))
-person_on = person(0.1, 0, 0, 'vest'); person_on.parent = fk; person_on.location = (.1, 0, .35)
+person_on = person(0.1, 0, 0, 'vest'); person_on.parent = fk; person_on.location = (.1, 0, .35); person_on.scale = (1, 1, .8)
 sc = bpy.context.scene; F0, F1 = sc.frame_start, sc.frame_end
 path = [(244.5, 32.2, 0.0), (259.5, 32.2, 0.0)]
 fk.rotation_mode = 'XYZ'
