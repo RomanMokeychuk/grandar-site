@@ -32,13 +32,60 @@ def prim(kind, loc, size, m, name='part', parent=None, **kw):
         for p in o.data.polygons: p.use_smooth = True
     if parent: o.parent = parent          # parents are still at the origin while parts are added
     return o
-def person(x, y, face=0.0, vest='vest'):
+def limb(root, top, length, r, m, name, r2=None):
+    """Tapered limb hanging down from `top` (origin at the joint, so it can swing)."""
+    bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=r2 or r * 0.8, radius2=r, depth=1)
+    o = bpy.context.active_object; o.name = name; o.data.materials.append(M[m])
+    for v in o.data.vertices: v.co.z -= 0.5
+    for p in o.data.polygons: p.use_smooth = True
+    o.scale = (1, 1, length)
+    for c in list(o.users_collection): c.objects.unlink(o)
+    coll.objects.link(o); o.parent = root; o.location = top
+    return o
+def person(x, y, face=0.0, vest='vest', pose='stand', walk=None):
+    """A simple but human-proportioned worker (1.78 m): shoes, legs, hips, torso in a hi-vis vest,
+    shoulders, arms with hands, neck, head and a hard hat. Faces +X locally.
+    pose: 'stand' | 'talk' (one hand raised) | 'carry' (arms forward). walk=(x1, y1): walks there and back."""
     root = bpy.data.objects.new('worker', None); coll.objects.link(root)
-    for s in (-1, 1): prim('cyl', (0, s * .09, .42), (.075, .075, .84), 'pants', 'leg', root)
-    prim('cyl', (0, 0, 1.15), (.14, .19, .62), vest, 'body', root)
-    prim('sph', (0, 0, 1.6), (.11, .11, .12), 'skin', 'head', root)
-    prim('sph', (0, 0, 1.66), (.125, .125, .08), 'helmet', 'helmet', root)
+    legs, arms = [], []
+    for s in (-1, 1):
+        leg = limb(root, (0, s * .1, .93), .45, .085, 'pants', 'thigh', .065)
+        shin = limb(leg, (0, 0, -1), 1.0, .062, 'pants', 'shin', .05)   # knee; the thigh's scale (.45) gives the shin its length
+        foot = prim('box', (0, 0, 0), (.26, .11, .08), 'dark', 'shoe', shin); foot.location = (.05, 0, -1.02); foot.scale = (.26, .11, .08 / .45)
+        legs.append(leg)
+    prim('box', (0, 0, .98), (.2, .34, .16), 'pants', 'hips', root)
+    bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=1, radius2=1.12, depth=1)   # torso, wider at the shoulders
+    t = bpy.context.active_object; t.name = 'torso'; t.data.materials.append(M[vest])
+    for p in t.data.polygons: p.use_smooth = True
+    for c in list(t.users_collection): c.objects.unlink(t)
+    coll.objects.link(t); t.parent = root; t.location = (0, 0, 1.24); t.scale = (.13, .2, .52)
+    prim('box', (0, 0, 1.2), (.265, .41, .05), 'white', 'reflective_strip', root)
+    prim('sph', (0, 0, 1.47), (.13, .23, .07), vest, 'shoulders', root)
+    prim('cyl', (0, 0, 1.53), (.05, .05, .1), 'skin', 'neck', root)
+    prim('sph', (.01, 0, 1.66), (.1, .09, .12), 'skin', 'head', root)
+    prim('sph', (0, 0, 1.72), (.12, .115, .075), 'helmet', 'helmet', root)
+    prim('cyl', (.06, 0, 1.69), (.11, .11, .012), 'helmet', 'brim', root)
+    for s in (-1, 1):
+        up = limb(root, (0, s * .25, 1.46), .3, .05, vest if pose != 'carry' else 'vest', 'upper_arm', .042)
+        fo = limb(up, (0, 0, -1), 1.0, .04, 'skin', 'forearm', .033); fo.scale = (1, 1, .27 / .3)
+        hand = prim('sph', (0, 0, 0), (.045, .03, .05), 'skin', 'hand', fo); hand.location = (0, 0, -1.08); hand.scale = (.045, .03, .05 / .27)
+        up.rotation_euler = (s * math.radians(6), 0, 0)      # arms slightly away from the body
+        if pose == 'carry': up.rotation_euler[1] = math.radians(-35); fo.rotation_euler[1] = math.radians(-50)
+        if pose == 'talk' and s > 0: up.rotation_euler[1] = math.radians(-25); fo.rotation_euler[1] = math.radians(-95)
+        arms.append(up)
     root.location = (x, y, 0); root.rotation_euler = (0, 0, face); root.scale = (PEOPLE,) * 3
+    if walk:                                                # walk to walk=(x1, y1) and back, swinging legs and arms
+        sc_ = bpy.context.scene; F0, F1 = sc_.frame_start, sc_.frame_end; mid = (F0 + F1) // 2
+        x1, y1 = walk; ang = math.atan2(y1 - y, x1 - x)
+        for fr, (px, py, a) in ((F0, (x, y, ang)), (mid - 8, (x1, y1, ang)), (mid + 8, (x1, y1, ang + math.pi)), (F1, (x, y, ang + math.pi))):
+            root.location = (px, py, 0); root.rotation_euler = (0, 0, a)
+            root.keyframe_insert('location', frame=fr); root.keyframe_insert('rotation_euler', frame=fr)
+        for fc in root.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+        for i, part in enumerate(legs + arms):
+            amp = math.radians(24 if i < 2 else 18) * (1 if i in (0, 3) else -1)
+            for k, fr in enumerate(range(F0, F1 + 1, 7)):
+                part.rotation_euler[1] = amp * (1 if k % 2 else -1); part.keyframe_insert('rotation_euler', index=1, frame=fr)
     return root
 rnd = random.Random(4)
 DOOR = lambda i: 217 + 6.2 * i
@@ -46,8 +93,9 @@ DOOR = lambda i: 217 + 6.2 * i
 for i, d in enumerate((1, 3, 5, 7, 9)):
     x = DOOR(d) + rnd.uniform(-1, 1)
     person(x - .5, 33.6, math.radians(rnd.uniform(60, 120)), 'vest' if i % 2 else 'vest2')
-    if i % 2 == 0: person(x + .6, 33.2, math.radians(rnd.uniform(240, 300)))
-person(314.5, 15.5, math.radians(200), 'white'); person(315.3, 16.2, math.radians(160), 'vest')
+    if i % 2 == 0: person(x + .6, 33.2, math.radians(rnd.uniform(240, 300)), 'vest', 'carry' if i == 2 else 'talk')
+person(314.5, 15.5, math.radians(200), 'white', 'talk'); person(315.3, 16.2, math.radians(160), 'vest')
+person(309, 12.5, 0, 'vest2', walk=(316, 14.8)); person(318, 19.5, math.pi, 'white', walk=(311.5, 17.5))   # walking by the office
 # pallet stacks and cones at a few docks
 for d in (3, 7, 12):
     for k in range(2):
