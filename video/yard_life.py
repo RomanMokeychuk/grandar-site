@@ -95,7 +95,7 @@ for i, d in enumerate((1, 3, 5, 7, 9)):
     person(x - .5, 33.6, math.radians(rnd.uniform(60, 120)), 'vest' if i % 2 else 'vest2')
     if i % 2 == 0: person(x + .6, 33.2, math.radians(rnd.uniform(240, 300)), 'vest', 'carry' if i == 2 else 'talk')
 person(314.5, 15.5, math.radians(200), 'white', 'talk'); person(315.3, 16.2, math.radians(160), 'vest')
-person(309, 12.5, 0, 'vest2', walk=(316, 14.8)); person(318, 19.5, math.pi, 'white', walk=(311.5, 17.5))   # walking by the office
+person(312.6, 14.2, math.radians(20), 'vest2'); person(313.4, 16.4, math.radians(-60), 'white', 'talk')   # a small group by the office
 # pallet stacks and cones at a few docks
 for d in (3, 7, 12):
     for k in range(2):
@@ -117,10 +117,19 @@ for sx in (-.6, .6):
     for sy in (-.55, .55): prim('cyl', (sx, sy, .3), (.3, .3, .22), 'dark', 'fk_wheel', fk, rot=(math.radians(90), 0, 0))
 person_on = person(0.1, 0, 0, 'vest'); person_on.parent = fk; person_on.location = (.1, 0, .35); person_on.scale = (1, 1, .8)   # driver keeps real size inside the cab
 sc = bpy.context.scene; F0, F1 = sc.frame_start, sc.frame_end
-path = [(244.5, 32.2, 0.0), (259.5, 32.2, 0.0)]
-fk.rotation_mode = 'XYZ'
-for fr, (p, rz) in ((F0, (path[0], 0.0)), ((F0 + F1) // 2 - 10, (path[1], 0.0)), ((F0 + F1) // 2 + 10, (path[1], math.pi)), (F1, (path[0], math.pi))):
-    fk.location = p; fk.rotation_euler = (0, 0, rz); fk.keyframe_insert('location', frame=fr); fk.keyframe_insert('rotation_euler', frame=fr)
+# forklift works at a FREE dock (the one with pallets): drives out of the dock lane and back, never across other trucks
+FX = DOOR(7) + 1.9; Y_IN, Y_OUT = 32.4, 28.4
+fk.rotation_mode = 'XYZ'; fk.rotation_euler = (0, 0, math.pi / 2)          # forks towards the dock door
+keys = ((F0, Y_IN), (F0 + 40, Y_IN), (F0 + 95, Y_OUT), (F0 + 150, Y_OUT), (F0 + 205, Y_IN), (F1, Y_IN))
+for fr, yy in keys:
+    fk.location = (FX, yy, 0); fk.keyframe_insert('location', frame=fr)
+for fc in fk.animation_data.action.fcurves:
+    for kp in fc.keyframe_points: kp.interpolation = 'BEZIER'
+# the old thin figures from the site scene pop in and out of the clip: hide them
+for o in bpy.data.objects:
+    if o.type == 'MESH' and o.data.name == 'mesh_50':
+        if o.animation_data: o.animation_data_clear()
+        o.hide_render = True; o.hide_viewport = True
 bpy.ops.object.select_all(action='DESELECT')
 bpy.ops.wm.save_mainfile()
 print('[grandar] yard life added: workers, forklift, pallets, cones (saved)')
