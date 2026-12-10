@@ -9,8 +9,9 @@ for k, v in (('use_adaptive_sampling', True), ('adaptive_threshold', 0.04), ('ma
     try: setattr(c, k, v)
     except Exception: pass
 sc.render.use_persistent_data = True
-try: c.denoiser = 'OPTIX'
-except Exception: pass
+for k, v in (('denoiser', 'OPENIMAGEDENOISE'), ('denoising_use_gpu', True), ('preview_denoiser', 'OPENIMAGEDENOISE'), ('use_preview_denoising', False)):   # OptiX denoiser fails on Colab drivers
+    try: setattr(c, k, v)
+    except Exception: pass
 pr = bpy.context.preferences.addons['cycles'].preferences
 for dt in ('OPTIX', 'CUDA'):
     try:
