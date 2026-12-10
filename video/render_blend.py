@@ -4,7 +4,11 @@ A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 opt = dict(a.split('=', 1) for a in A if '=' in a)
 sc = bpy.context.scene
 sc.render.engine = 'CYCLES'; c = sc.cycles
-c.samples = int(opt.get('samples', 64)); c.use_denoising = True
+c.samples = int(opt.get('samples', 32)); c.use_denoising = True
+for k, v in (('use_adaptive_sampling', True), ('adaptive_threshold', 0.04), ('max_bounces', 4), ('diffuse_bounces', 2), ('glossy_bounces', 2), ('transmission_bounces', 2), ('transparent_max_bounces', 4), ('caustics_reflective', False), ('caustics_refractive', False), ('use_light_tree', True)):
+    try: setattr(c, k, v)
+    except Exception: pass
+sc.render.use_persistent_data = True
 try: c.denoiser = 'OPTIX'
 except Exception: pass
 pr = bpy.context.preferences.addons['cycles'].preferences
