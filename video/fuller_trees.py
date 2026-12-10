@@ -71,4 +71,6 @@ nt.links.new(tc.outputs['Object'], lz.inputs['Vector'])
 bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.2; nt.links.new(lz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
 cm.materials.append(m)
 ob = bpy.data.objects.new('tree_crowns', cm); (src.users_collection[0]).objects.link(ob); ob.matrix_world = src.matrix_world.copy()
+md = ob.modifiers.new('smooth', 'SUBSURF'); md.levels = 0; md.render_levels = 1
+bpy.ops.wm.save_mainfile()
 print('[grandar] fuller trees: %d crowns, %d faces' % (len(crowns), len(cm.polygons)))
