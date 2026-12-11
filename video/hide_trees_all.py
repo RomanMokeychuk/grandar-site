@@ -33,10 +33,11 @@ for o in list(bpy.data.objects):
         xs = [v.co.x for v in vs]; ys = [v.co.y for v in vs]; zs = [v.co.z for v in vs]
         foot = max(max(xs) - min(xs), max(ys) - min(ys)); top = max(zs); h = top - min(zs)
         if foot > 6.0 or top < 0.04: continue                                # ground and roads stay; trees AND small bushes go
-        if cols:
+        person = foot < 1.2 and 1.3 < h < 2.3                                 # a standing figure, any colour
+        if cols and not person:
             r = sum(cols[q.index][0] for q in isl) / len(isl); g_ = sum(cols[q.index][1] for q in isl) / len(isl); b = sum(cols[q.index][2] for q in isl) / len(isl)
             if not is_tree_colour(r, g_, b): continue
-        elif o.active_material and not any(k in o.active_material.name.lower() for k in ('foliage', 'leaf', 'tree', 'bark', 'garden')):
+        elif not person and o.active_material and not any(k in o.active_material.name.lower() for k in ('foliage', 'leaf', 'tree', 'bark', 'garden')):
             continue
         hide_v |= {v.index for v in vs}
     bm.free()
