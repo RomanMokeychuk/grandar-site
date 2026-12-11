@@ -12,8 +12,8 @@ lights = [o for o in bpy.data.objects if o.name.startswith(('logo_backlight', 'l
 wh = [o for o in bpy.data.objects if o.type == 'MESH' and o.data.name.startswith('mesh_2') and max(o.dimensions) > 50]
 assert wh, 'warehouse model not found'
 P = [w.matrix_world @ v.co for w in wh for v in w.data.vertices]
-hall_top = 12.3
-office = [p for p in P if p.z > hall_top + 0.5]
+top_all = max(p.z for p in P)
+office = [p for p in P if p.z > top_all - 1.5]                    # only the office reaches this high
 ox0, ox1 = min(p.x for p in office), max(p.x for p in office); otop = max(p.z for p in office)
 front = [p.y for p in P if ox0 + 1 < p.x < ox1 - 1 and 4 < p.z < otop - 1]
 oy = min(front)                                                   # office front face (towards the yard)
