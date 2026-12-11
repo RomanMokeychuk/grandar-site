@@ -15,8 +15,18 @@ rnd = random.Random(SEED)
 HEDGES = [  # (x0, x1, y0, y1, height)
     (295.6, 305.3, 32.62, 33.36, 0.85),     # in front of the landing, right of the stairs
     (306.2, 307.05, 33.7, 46.0, 1.1),       # along the office side wall
+    (307.45, 308.2, 26.9, 33.4, 0.85),      # right edge of the 2-bay parking
+    (308.6, 322.0, 28.4, 29.2, 0.9),        # front edge of the plaza right of the office
+    (283.0, 290.0, 26.1, 26.8, 0.7),        # behind the 4-bay parking
 ]
-BALLS = [(290.55, 30.75), (295.2, 30.75)]   # planters at the foot of the stairs
+TOPIARY = [  # (x, y, kind 'ball'/'cone', in a planter?)
+    (290.55, 30.75, 'ball', True), (295.2, 30.75, 'ball', True),            # foot of the stairs
+    (308.1, 35.6, 'cone', False), (308.1, 38.8, 'ball', False),            # in front of the side hedge
+    (308.1, 42.0, 'cone', False), (308.1, 45.2, 'ball', False),
+    (311.0, 30.4, 'ball', False), (314.5, 30.4, 'cone', False),            # behind the plaza hedge
+    (318.0, 30.4, 'ball', False), (321.0, 30.4, 'cone', False),
+    (284.2, 27.6, 'ball', True), (288.8, 27.6, 'ball', True),              # behind the 4-bay parking
+]
 bm = bmesh.new()
 def rounded_box(cx, cy, z0, sx, sy, sz, r, slot, cuts=6, jitter=0.018):
     """subdivided cube pushed into a rounded box, with a little leafy unevenness"""
@@ -45,15 +55,24 @@ def hedge(x0, x1, y0, y1, h):
         hh = h * rnd.uniform(0.97, 1.03)
         if along_x: rounded_box(c, (y0 + y1) / 2, 0.0, step + 0.12, W, hh, 0.16, 0)
         else:       rounded_box((x0 + x1) / 2, c, 0.0, W, step + 0.12, hh, 0.16, 0)
-def planter_ball(x, y):
-    rounded_box(x, y, 0.0, 0.85, 0.85, 0.55, 0.03, 1, cuts=1, jitter=0.0)            # graphite planter
-    rounded_box(x, y, 0.5, 0.72, 0.72, 0.06, 0.01, 2, cuts=1, jitter=0.0)            # soil
-    res = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.5, matrix=Matrix.Translation((x, y, 1.02)))
-    for v in res['verts']:
-        d = v.co - Vector((x, y, 1.02)); v.co = Vector((x, y, 1.02)) + d * (1 + rnd.uniform(-0.03, 0.03))
+def topiary(x, y, kind, planter):
+    z = 0.0
+    if planter:
+        rounded_box(x, y, 0.0, 0.85, 0.85, 0.55, 0.03, 1, cuts=1, jitter=0.0)        # graphite planter
+        rounded_box(x, y, 0.5, 0.72, 0.72, 0.06, 0.01, 2, cuts=1, jitter=0.0)        # soil
+        z = 0.52
+    if kind == 'ball':
+        c = Vector((x, y, z + 0.5))
+        res = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.5, matrix=Matrix.Translation(c))
+        for v in res['verts']: v.co = c + (v.co - c) * (1 + rnd.uniform(-0.03, 0.03))
+    else:                                    # clipped cone
+        h = 1.6
+        res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=18, radius1=0.5, radius2=0.04, depth=h,
+                                    matrix=Matrix.Translation((x, y, z + h / 2)))
+        for v in res['verts']: v.co += Vector((rnd.uniform(-0.02, 0.02), rnd.uniform(-0.02, 0.02), 0))
     for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = 0
 for hdg in HEDGES: hedge(*hdg)
-for x, y in BALLS: planter_ball(x, y)
+for t in TOPIARY: topiary(*t)
 me = bpy.data.meshes.new('gd_hedges'); bm.to_mesh(me); bm.free()
 for p in me.polygons: p.use_smooth = p.material_index == 0
 def hedge_mat():                             # leafy look: noise-driven colour + bump
@@ -84,4 +103,4 @@ g = next((o for o in bpy.data.objects if o.type == 'MESH' and o.data.name.split(
 col = g.users_collection[0] if g and g.users_collection else sc.collection
 ob = bpy.data.objects.new('gd_hedges', me); col.objects.link(ob)
 bpy.ops.wm.save_mainfile()
-print('[grandar] clipped hedges: %d rows + %d topiary balls in planters; saved' % (len(HEDGES), len(BALLS)))
+print('[grandar] clipped hedges: %d rows + %d topiaries; saved' % (len(HEDGES), len(TOPIARY)))
