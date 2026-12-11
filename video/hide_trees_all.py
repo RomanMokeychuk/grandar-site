@@ -7,7 +7,7 @@ def col_of(me):
     c = [0.0] * (len(me.polygons) * 4); a.data.foreach_get('color', c)
     return [(c[i * 4], c[i * 4 + 1], c[i * 4 + 2]) for i in range(len(me.polygons))]
 def is_tree_colour(r, g, b):
-    brown = r > g > b and r > 0.08 and r - b > 0.04 and r < 0.7          # bark
+    brown = r > g > b and 0.06 < r < 0.42 and r - b > 0.04 and g > b * 1.1   # bark (not the gold paint)
     green = g > r * 1.05 and g > b * 1.15                                  # foliage
     return brown or green
 total = 0
