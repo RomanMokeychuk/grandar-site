@@ -24,11 +24,16 @@ FILL = 0.75                    # share of pallet places that are filled
 GAP_W = 3.6
 AISLE_Y = 56.0                 # aisle between rack rows 1 and 2
 SLOT = (GAPS[1] + 1.8 + 1.35, 58.9, 2.01)   # where forklift 1 puts its pallet: x, y, pallet bottom (row 2, level 2)
+LOOPS = 1                      # scene 2 length = LOOPS x scene 1 (1 = same length, forklifts do short trips to rack row 1)
 FORKLIFTS = [  # home x, home y, route ('aisle' = through a cross-aisle to row 2, 'front' = straight into row 1), slot, phase
     (GAPS[1], 45.0, 'aisle', SLOT, 0.0),
     (GAPS[0], 47.6, 'aisle', (GAPS[0] + 1.8 + 1.35, 58.9, 2.01), 0.37),
     (272.7, 46.4, 'front', (272.7, 51.87, 2.01), 0.68),
 ]
+if LOOPS == 1:                 # three short shuttles straight into the first rack row: fits one scene-1 loop at the same speed
+    FORKLIFTS = [(229.4, 47.0, 'front', (229.4, 51.87, 2.01), 0.0),
+                 (247.6, 47.0, 'front', (247.6, 51.87, 2.01), 0.36),
+                 (272.7, 46.4, 'front', (272.7, 51.87, 2.01), 0.7)]
 SEED = 11
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix
@@ -37,7 +42,7 @@ win = bpy.context.window
 s1 = bpy.data.scenes.get('Scene') or next(s for s in bpy.data.scenes if s.name != S2)
 P1 = s1.frame_end; FPS = s1.render.fps
 assert P1 < 1000, 'scene 1 is %d frames: run the faster dock animation (dock_anim) first' % P1
-P = 2 * P1; T = P / FPS            # scene 2 = two scene-1 loops (the forklift needs the time); trucks repeat seamlessly
+P = LOOPS * P1; T = P / FPS        # scene 2 = LOOPS scene-1 loops; trucks repeat seamlessly
 def base(o): return o.data.name.split('.')[0] if o.type == 'MESH' and o.data else ''
 # ---------------- clean a previous run
 old = bpy.data.scenes.get(S2)
@@ -491,5 +496,5 @@ s2.camera = cam2
 s2.frame_set(1)
 bpy.ops.wm.save_mainfile()
 print('[grandar] scene 2 "%s": ceiling faces removed %d, wall/canopy faces cut %d, %d boxes on the conveyor at %.2f m/s, '
-      '%d forklifts, %d old rack faces replaced by new racks with %d pallets, office %d floors / %d workplaces, %d frames (2 x scene 1); saved. Look through cam2: mouse over the 3D view, Numpad 0'
-      % (S2, nslab, ncut, N_BOXES, v, len(FORKLIFTS), dropped, npal, FLOORS, nseat, P))
+      '%d forklifts, %d old rack faces replaced by new racks with %d pallets, office %d floors / %d workplaces, %d frames (%d x scene 1); saved. Look through cam2: mouse over the 3D view, Numpad 0'
+      % (S2, nslab, ncut, N_BOXES, v, len(FORKLIFTS), dropped, npal, FLOORS, nseat, P, LOOPS))
