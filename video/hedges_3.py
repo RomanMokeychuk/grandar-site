@@ -15,7 +15,6 @@ rnd = random.Random(SEED)
 HEDGES = [  # (x0, x1, y0, y1, height)
     (295.6, 305.3, 32.62, 33.36, 0.85),     # in front of the landing, right of the stairs
     (306.2, 307.05, 33.7, 46.0, 1.1),       # along the office side wall
-    (307.45, 308.2, 26.9, 33.4, 0.85),      # right edge of the 2-bay parking
     (308.6, 322.0, 28.4, 29.2, 0.9),        # front edge of the plaza right of the office
     (283.0, 290.0, 26.1, 26.8, 0.7),        # behind the 4-bay parking
 ]
