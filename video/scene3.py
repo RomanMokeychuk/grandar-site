@@ -7,10 +7,10 @@
 #   Blender scene "GRANDAR 3"   = the port, seamless loop (2 x scene-1 length)
 # Needs scene 2 (scene2.py) first. Run again = rebuilt. Without Blender (plain python) it only builds the geometry
 # (used for an offline preview).
-TRANS_S = 7.0            # seconds of the flight
+TRANS_S = 3.0            # seconds of the flight (fast, like a scroll)
 RISE = 520.0             # how high the camera climbs in the middle of the flight (m)
-DIST3 = 430.0            # scene-3 camera distance to the port (bigger = more of the port in the picture)
-PT_OFF = (175.0, 35.0)   # what the scene-3 camera looks at, from the coast corner (x along the coast, y out to sea +)
+DIST3 = 520.0            # scene-3 camera distance to the port (bigger = more of the port in the picture)
+PT_OFF = (110.0, -10.0)   # what the scene-3 camera looks at, from the coast corner (x along the coast, y out to sea +)
 SEED = 7
 import math, random
 try:
@@ -44,14 +44,15 @@ if IN_BLENDER:
 LP = 2 * P1                          # port loop length (frames)
 TL = LP / FPS
 NT = int(round(TRANS_S * FPS))
-PC = (GX0, GY1)                      # coast corner = the corner of the ground plane: sea is outside it
-def W(x, y): return (PC[0] + x, PC[1] + y)          # port-local -> world
-PT = (*W(*PT_OFF), 0.0)
+PC = (GX0, GY1)                      # the port is laid out at this corner of the ground plane ...
+def W(x, y): return (PC[0] + x, PC[1] + y)          # port-local -> layout coordinates
+def R(p): return (GX0 + GX1 - p[0], GY0 + GY1 - p[1]) + tuple(p[2:])   # ... and then turned 180 deg to the opposite corner,
+PT = (*R(W(*PT_OFF)), 0.0)                          # behind the scene-2 camera: the flight goes DOWN the screen, sea in front
 ZP = 0.05                            # port slab top (just above the ground plane)
 # ---------------------------------------------------------------- geometry collector (pure python)
 class Geo:
-    def __init__(s, name, mats):
-        s.name = name; s.mats = mats; s.v = []; s.f = []; s.m = []; s.xf = None
+    def __init__(s, name, mats, final=False):
+        s.name = name; s.mats = mats; s.v = []; s.f = []; s.m = []; s.xf = None; s.final = final
     def V(s, p):
         if s.xf: p = s.xf(p)
         s.v.append(tuple(p)); return len(s.v) - 1
@@ -141,8 +142,9 @@ PD = (PT[0] - S2T[0], PT[1] - S2T[1]); PLEN = math.hypot(*PD); DIRV = (PD[0] / P
 def TW(t, w): return (S2T[0] + DIRV[0] * t + RGT[0] * w, S2T[1] + DIRV[1] * t + RGT[1] * w)
 def tw_of(x, y):
     dx, dy = x - S2T[0], y - S2T[1]; return dx * DIRV[0] + dy * DIRV[1], dx * RGT[0] + dy * RGT[1]
-PORT_RECT = (W(0, -330), W(430, 0))          # port land (world x0,y0 .. x1,y1)
-RIDGE = (260.0, 820.0)                       # hills between these path distances
+_a, _b = R(W(0, -330)), R(W(430, 0))
+PORT_RECT = ((min(_a[0], _b[0]), min(_a[1], _b[1])), (max(_a[0], _b[0]), max(_a[1], _b[1])))   # port land in the world
+RIDGE = (200.0, 640.0)                       # hills between these path distances
 def bump(u): return math.sin(math.pi * min(1, max(0, u))) ** 1.3
 def hills(x, y):
     t, w = tw_of(x, y)
@@ -152,7 +154,7 @@ def hills(x, y):
          * sstep(0, 25, h)
     ds = math.hypot(x - S2T[0], y - S2T[1])
     dp = math.hypot(max(PORT_RECT[0][0] - x, 0, x - PORT_RECT[1][0]), max(PORT_RECT[0][1] - y, 0, y - PORT_RECT[1][1]))
-    dc = min(x - GX0, GY1 - y)
+    dc = min(GX1 - x, y - GY0)
     return h * sstep(200, 300, ds) * sstep(15, 140, dp) * sstep(30, 160, dc)
 def fillet(pts, r, step=2.5):
     out = [pts[0]]
@@ -181,19 +183,19 @@ def resample(pts, step):
     if math.hypot(out[-1][0] - pts[-1][0], out[-1][1] - pts[-1][1]) > 0.3: out.append(pts[-1])
     return out
 # road: from the street west of the warehouse, serpentine up over the ridge, serpentine down, into the port gate road
-way = [(205.0, -12.0), (150.0, -12.0)]
-legs_up = [300, 345, 390, 435, 480]; legs_dn = [590, 635, 680, 725]
+way = [(317.6, -25.0), (317.6, -80.0)]       # from the trucks' exit driveway (scene 1), southwards
+legs_up = [245, 285, 325, 365]; legs_dn = [455, 495, 535]
 WL, WR = -150.0, 90.0
-way.append(TW(legs_up[0], 140.0))
+way.append(TW(legs_up[0] - 40, 60.0))
 side = 1
 for t_ in legs_up:
     a, b = (WR, WL) if side > 0 else (WL, WR)
     way += [TW(t_, a), TW(t_, b)]; side = -side
-way.append(TW(535, WR if side > 0 else WL))
+way.append(TW(410, WR if side > 0 else WL))
 for t_ in legs_dn:
     a, b = (WR, WL) if side > 0 else (WL, WR)
     way += [TW(t_, a), TW(t_, b)]; side = -side
-way += [W(560, -232), W(430, -232), W(172, -232), W(172, -60)]
+way += [R(W(560, -232)), R(W(430, -232)), R(W(172, -232)), R(W(172, -60))]
 ROAD = resample(fillet(way, 22.5), 2.0)
 RZ = [hills(x, y) for x, y in ROAD]
 K = 14                                      # smooth the road profile (+-28 m)
@@ -213,7 +215,7 @@ def terrain_z(x, y):
     if i >= 0 and d < 28: h += (RZ[i] - 0.25 - h) * (1 - sstep(7, 28, d))
     return h
 # ---- hills mesh (only the parts above the ground plane are kept)
-geo = add(Geo('gd_s3_hills', ['grass1', 'grass2', 'rock']))
+geo = add(Geo('gd_s3_hills', ['grass1', 'grass2', 'rock'], final=True))
 CELL = 15.0
 TS = [150 + CELL * i for i in range(int((1000 - 150) / CELL) + 1)]
 WS = [-780 + CELL * j for j in range(int(1560 / CELL) + 1)]
@@ -240,7 +242,7 @@ for i in range(len(TS) - 1):
             if n[2] < 0: ids = ids[::-1]
             geo.F(ids, m)
 # ---- road strip
-geo = add(Geo('gd_s3_road', ['asphalt', 'line']))
+geo = add(Geo('gd_s3_road', ['asphalt', 'line'], final=True))
 prev = None
 for i, (x, y) in enumerate(ROAD):
     a = ROAD[max(0, i - 1)]; b = ROAD[min(len(ROAD) - 1, i + 1)]
@@ -251,13 +253,13 @@ for i, (x, y) in enumerate(ROAD):
         for k, m in ((0, 1), (1, 0), (2, 1)): geo.F((prev[k], prev[k + 1], cur[k + 1], cur[k]), m)
     prev = cur
 # ---- trees on the hills
-geo = add(Geo('gd_s3_trees', ['tree1', 'tree2', 'trunk']))
+geo = add(Geo('gd_s3_trees', ['tree1', 'tree2', 'trunk'], final=True))
 ntree = 0
 for _ in range(9000):
     if ntree >= 900: break
     t_, w_ = rnd.uniform(220, 950), rnd.uniform(-700, 700)
     x, y = TW(t_, w_)
-    if not (GX0 + 40 < x < GX1 and GY0 < y < GY1 - 40): continue
+    if not (GX0 < x < GX1 - 40 and GY0 + 40 < y < GY1): continue
     z = terrain_z(x, y)
     if z < 1.5 or z > 70: continue
     if road_near(x, y)[0] < 11: continue
@@ -534,6 +536,16 @@ for n_, (bx, by, nb, ph) in enumerate(((40, -62, 8, 0.1), (190, -96, 16, 0.6), (
     x0, x1 = W(bx + 8, 0)[0], W(bx + nb * 13.0 - 8, 0)[0]; yw = W(0, yc)[1]
     vals = anim_keys(lambda t, x0=x0, x1=x1, ph=ph: (x0 + (x1 - x0) * (1 - math.cos(2 * math.pi * (t / TL + ph))) / 2, yw, ZP))
     OBJS[-1] = (g, {'loc': vals, 'rot': 0.0})
+# ---------------------------------------------------------------- turn the port (not hills/road) 180 deg to its corner
+def turn_port():
+    for g, an in OBJS:
+        if g.final: continue
+        g.final = True; g.v = [R(v) for v in g.v]
+        if an:
+            an['loc'] = [R(p) for p in an['loc']]
+            if 'rot' in an: an['rot'] += math.pi
+            if 'rotz' in an: an['rotz'] = [r_ + math.pi for r_ in an['rotz']]
+turn_port()
 # ---------------------------------------------------------------- cameras
 def cam_at(tx, ty, tz, d):
     fx, fy, fz = FH[0] * math.cos(PITCH), FH[1] * math.cos(PITCH), -math.sin(PITCH)
@@ -580,7 +592,7 @@ def truck_geo(name, kind, col):
     return g
 def path_anim(pts, phase, closed=False, speed=None):
     P = resample(fillet(pts, 12.0, 1.5), 1.0)
-    ins = [i for i, p in enumerate(P) if IN_VIEW(p)]
+    ins = [i for i, p in enumerate(P) if IN_VIEW(R(p))]
     if ins: P = P[max(0, ins[0] - 2):ins[-1] + 3]
     L = len(P) - 1
     v = speed if speed else L / TL
@@ -612,12 +624,14 @@ for ri, (wp, n) in enumerate(ROUTES):
         g = add(truck_geo('gd_s3_truck%d' % (NTR + 1), 'box', rnd.choice(CCOL)))
         locs, rots, v = path_anim([W(*p) for p in wp], (k + rnd.uniform(0.1, 0.4)) / n)
         OBJS[-1] = (g, {'loc': locs, 'rotz': rots}); NTR += 1; SPEEDS.append(v)
+turn_port()
 # ---------------------------------------------------------------- the truck on the serpentine (transition only)
 RL = resample(ROAD, 1.0); RLZ = [max(0.0, hills(x, y)) for x, y in RL]
 RLZ = [sum(RLZ[max(0, i - 28):i + 29]) / len(RLZ[max(0, i - 28):i + 29]) + 0.07 for i in range(len(RLZ))]
-def road_truck(name, s0, v):
-    g = add(truck_geo(name, 'trailer', None))
-    locs, rots = [], []; prev = None
+ROADTRUCKS = []
+def road_truck(name, s0, v, LTR=9.0):
+    g = truck_geo(name, 'trailer', None); g.final = True; add(g)
+    locs, rots, trl = [], [], []; prev = None
     for fr in range(NT + 1):
         s = min(len(RL) - 2, max(0.0, s0 + v * fr / FPS)); i = int(s); u = s - i
         a, b = RL[i], RL[i + 1]; c, d = RL[max(0, i - 5)], RL[min(len(RL) - 1, i + 6)]
@@ -626,12 +640,24 @@ def road_truck(name, s0, v):
             while h - prev > math.pi: h -= 2 * math.pi
             while h - prev < -math.pi: h += 2 * math.pi
         prev = h
+        if v < 0: h += math.pi
+        if prev is not None:
+            while h - prev > math.pi: h -= 2 * math.pi
+            while h - prev < -math.pi: h += 2 * math.pi
+        prev = h
         locs.append((a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, RLZ[i] + (RLZ[i + 1] - RLZ[i]) * u)); rots.append(h)
+        j = int(min(len(RL) - 1, max(0, s - LTR if v > 0 else s + LTR)))      # trailer axle point (behind the kingpin)
+        trl.append(math.atan2(locs[-1][1] - RL[j][1], locs[-1][0] - RL[j][0]))
+    for k in range(1, len(trl)):
+        while trl[k] - trl[k - 1] > math.pi: trl[k] -= 2 * math.pi
+        while trl[k] - trl[k - 1] < -math.pi: trl[k] += 2 * math.pi
     OBJS[-1] = (g, {'loc': locs, 'rotz': rots, 'trans': True})
+    ROADTRUCKS.append((g.name, locs, rots, trl))
 def s_near(t_):
     x, y = TW(t_, 0.0); return min(range(len(RL)), key=lambda i: (RL[i][0] - x) ** 2 + (RL[i][1] - y) ** 2)
-road_truck('gd_s3_roadtruck1', s_near(420) - 120, 26.0)
-road_truck('gd_s3_roadtruck2', s_near(650) + 60, -24.0)
+road_truck('gd_s3_roadtruck1', s_near(300) - 30, 24.0)
+road_truck('gd_s3_roadtruck2', s_near(480) + 40, -22.0)
+road_truck('gd_s3_roadtruck3', s_near(380), 23.0)
 STATS = dict(trees=ntree, road_m=len(ROAD) * 2, trucks=NTR, cranes=len(CRANES), truck_speed=round(sum(SPEEDS) / len(SPEEDS), 1),
              loop_frames=LP, trans_frames=NT, faces=sum(len(g.f) for g, _ in OBJS))
 # ================================================================ Blender part
@@ -663,6 +689,20 @@ if IN_BLENDER:
                 if k_ in b.inputs: b.inputs[k_].default_value = 0.7
         return m
     c3 = bpy.data.collections.new('GD_s3')
+    ct_ = bpy.data.collections.new('GD_trans')
+    # trucks on the serpentine = copies of the parked scene-1 trucks (same model, yellow GRANDAR trailers)
+    fleet = {}
+    for o in bpy.data.objects:
+        f_ = o.get('gd_fleet')
+        if f_ is not None and not o.get('gd_wheel') and o.type == 'MESH': fleet.setdefault(f_, []).append(o)
+    TMPL = []
+    for f_, parts in fleet.items():
+        trs = [p for p in parts if p.name.endswith('_tractor')]
+        if not trs or any(p.animation_data and p.animation_data.action for p in parts) or any(p.hide_render for p in parts): continue
+        tr0 = trs[0]; rest = [p for p in parts if p is not tr0]
+        semi = all((p.location.xy - tr0.location.xy).length < 0.5 for p in rest)
+        TMPL.append((0 if semi else 1, f_, tr0, rest))
+    TMPL.sort(key=lambda q: q[0])
     def keys(ob, path, idx, vals, start=1):
         if not ob.animation_data: ob.animation_data_create()
         act = ob.animation_data.action or bpy.data.actions.new(ob.name + '_act'); ob.animation_data.action = act
@@ -675,7 +715,9 @@ if IN_BLENDER:
         fc.update()
         return fc
     nobj = 0
+    rt_names = {q[0] for q in ROADTRUCKS} if TMPL else set()
     for g, an in OBJS:
+        if g.name in rt_names: continue
         me = bpy.data.meshes.new(g.name); me.from_pydata(g.v, [], g.f)
         for mn in g.mats: me.materials.append(mat(mn))
         me.polygons.foreach_set('material_index', g.m); me.update()
@@ -695,7 +737,27 @@ if IN_BLENDER:
     cam3 = bpy.data.objects.new('cam3', cam2.data.copy()); c3.objects.link(cam3)
     cam3.data.clip_start, cam3.data.clip_end = 1.0, 12000.0
     cam3.rotation_euler = cam2.rotation_euler; cam3.location = CAM3
-    ct_ = bpy.data.collections.new('GD_trans')
+    for k_, (nm, locs, rots, trl) in enumerate(ROADTRUCKS if TMPL else []):
+        semi, f_, tr0, rest = TMPL[k_ % len(TMPL)]
+        h0 = tr0.matrix_world.to_euler().z
+        for p in [tr0] + rest:
+            cp = p.copy(); ct_.objects.link(cp); cp.parent = None
+            for key in ('gd_fleet', 'gd_part', 'gd_role', 'gd_mesh0'):
+                if key in cp: del cp[key]
+            if cp.animation_data: cp.animation_data_clear()
+            cp.rotation_mode = 'XYZ'; cp.name = '%s_%s' % (nm, p.name)
+            off = p.matrix_world.translation - tr0.matrix_world.translation; dh = p.matrix_world.to_euler().z - h0
+            z0 = p.matrix_world.translation.z
+            art = semi and p is not tr0
+            lx = [];  ly = []; lz = []; rz = []
+            for (x_, y_, zr_), h_, t_ in zip(locs, rots, trl):
+                if p is tr0 or art: ox = oy = 0.0
+                else:
+                    c_, s_ = math.cos(h_ - h0), math.sin(h_ - h0); ox, oy = off.x * c_ - off.y * s_, off.x * s_ + off.y * c_
+                lx.append(x_ + ox); ly.append(y_ + oy); lz.append(zr_ + z0)
+                rz.append((t_ if art else h_) + (0.0 if p is tr0 or art else dh))
+            keys(cp, 'location', 0, lx); keys(cp, 'location', 1, ly); keys(cp, 'location', 2, lz)
+            keys(cp, 'rotation_euler', 2, rz)
     camt = bpy.data.objects.new('cam23', cam2.data.copy()); ct_.objects.link(camt)
     camt.data.clip_start, camt.data.clip_end = 0.5, 12000.0
     camt.rotation_euler = cam2.rotation_euler
@@ -713,6 +775,6 @@ if IN_BLENDER:
     bpy.ops.wm.save_mainfile()
     print('[grandar] scene 3 "%s" (port, frames %d-%d = %d, %.0f s) and transition "%s" (frames 1-%d, %.0f s) built: %d objects, '
           '%d trees, %d m serpentine road, %d cranes, %d trucks; saved. In Colab just run the scene-3 cells, no numbers needed.'
-          % (S3N, NT, NT + LP - 1, LP, LP / FPS, STN, NT, NT / FPS, nobj, ntree, STATS['road_m'], len(CRANES) + 3, NTR + 2))
+          % (S3N, NT, NT + LP - 1, LP, LP / FPS, STN, NT, NT / FPS, nobj, ntree, STATS['road_m'], len(CRANES) + 3, NTR + len(ROADTRUCKS)))
 else:
     print(STATS)
