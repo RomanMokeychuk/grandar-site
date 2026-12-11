@@ -28,7 +28,7 @@ TOPIARY = [  # (x, y, kind 'ball'/'cone', in a planter?)
     (284.2, 27.6, 'ball', True), (288.8, 27.6, 'ball', True),              # behind the 4-bay parking
 ]
 bm = bmesh.new()
-def rounded_box(cx, cy, z0, sx, sy, sz, r, slot, cuts=6, jitter=0.018):
+def rounded_box(cx, cy, z0, sx, sy, sz, r, slot, cuts=18, jitter=0.0):
     """subdivided cube pushed into a rounded box, with a little leafy unevenness"""
     tb = bmesh.new()                         # built in its own bmesh, then appended to the main one
     bmesh.ops.create_cube(tb, size=1.0)
@@ -58,18 +58,20 @@ def hedge(x0, x1, y0, y1, h):
 def topiary(x, y, kind, planter):
     z = 0.0
     if planter:
-        rounded_box(x, y, 0.0, 0.85, 0.85, 0.55, 0.03, 1, cuts=1, jitter=0.0)        # graphite planter
-        rounded_box(x, y, 0.5, 0.72, 0.72, 0.06, 0.01, 2, cuts=1, jitter=0.0)        # soil
+        rounded_box(x, y, 0.0, 0.85, 0.85, 0.55, 0.03, 1, cuts=2, jitter=0.0)        # graphite planter
+        rounded_box(x, y, 0.5, 0.72, 0.72, 0.06, 0.01, 2, cuts=2, jitter=0.0)        # soil
         z = 0.52
     if kind == 'ball':
         c = Vector((x, y, z + 0.5))
-        res = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.5, matrix=Matrix.Translation(c))
-        for v in res['verts']: v.co = c + (v.co - c) * (1 + rnd.uniform(-0.03, 0.03))
+        res = bmesh.ops.create_icosphere(bm, subdivisions=4, radius=0.5, matrix=Matrix.Translation(c))
     else:                                    # clipped cone
         h = 1.6
-        res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=18, radius1=0.5, radius2=0.04, depth=h,
+        res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=40, radius1=0.5, radius2=0.04, depth=h,
                                     matrix=Matrix.Translation((x, y, z + h / 2)))
-        for v in res['verts']: v.co += Vector((rnd.uniform(-0.02, 0.02), rnd.uniform(-0.02, 0.02), 0))
+        vs = set(res['verts'])
+        side = [e for e in {e for v in vs for e in v.link_edges} if abs(e.verts[0].co.z - e.verts[1].co.z) > 0.5]
+        sub = bmesh.ops.subdivide_edges(bm, edges=side, cuts=20)
+        res = {'verts': list(vs | {g for g in sub['geom'] if isinstance(g, bmesh.types.BMVert)})}
     for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = 0
 for hdg in HEDGES: hedge(*hdg)
 for t in TOPIARY: topiary(*t)
@@ -81,11 +83,15 @@ def hedge_mat():                             # leafy look: noise-driven colour +
     out = nt.nodes.new('ShaderNodeOutputMaterial'); b = nt.nodes.new('ShaderNodeBsdfPrincipled')
     tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise')
     ramp = nt.nodes.new('ShaderNodeValToRGB'); bump = nt.nodes.new('ShaderNodeBump')
-    nz.inputs['Scale'].default_value = 28.0; nz.inputs['Detail'].default_value = 8.0
+    nz.inputs['Scale'].default_value = 60.0; nz.inputs['Detail'].default_value = 8.0
     ramp.color_ramp.elements[0].color = (0.012, 0.045, 0.01, 1); ramp.color_ramp.elements[1].color = (0.07, 0.19, 0.035, 1)
     bump.inputs['Strength'].default_value = 0.6; bump.inputs['Distance'].default_value = 0.05
     nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
-    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.15
+    mix = nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type = 'MULTIPLY'; mix.inputs['Fac'].default_value = 0.85
+    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac'])
+    nt.links.new(ramp.outputs['Color'], mix.inputs['Color1']); nt.links.new(ao.outputs['AO'], mix.inputs['Color2'])
+    nt.links.new(mix.outputs['Color'], b.inputs['Base Color'])
     nt.links.new(nz.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
     b.inputs['Roughness'].default_value = 0.8
     nt.links.new(b.outputs['BSDF'], out.inputs['Surface'])
@@ -102,5 +108,11 @@ me.materials.append(mat('GD_soil', (0.05, 0.03, 0.02), 0.95))
 g = next((o for o in bpy.data.objects if o.type == 'MESH' and o.data.name.split('.')[0] == 'mesh_0'), None)
 col = g.users_collection[0] if g and g.users_collection else sc.collection
 ob = bpy.data.objects.new('gd_hedges', me); col.objects.link(ob)
+tex = bpy.data.textures.get('GD_leaves') or bpy.data.textures.new('GD_leaves', 'CLOUDS')
+tex.noise_scale = 0.07; tex.noise_depth = 3; tex.noise_basis = 'VORONOI_F1'
+dm = ob.modifiers.new('leafy', 'DISPLACE'); dm.texture = tex; dm.texture_coords = 'LOCAL'
+dm.strength = 0.09; dm.mid_level = 0.6; dm.vertex_group = 'gd_leafy'
+vg = ob.vertex_groups.new(name='gd_leafy')     # only the greenery bumps, not the planters
+vg.add([i for p in me.polygons if p.material_index == 0 for i in p.vertices], 1.0, 'REPLACE')
 bpy.ops.wm.save_mainfile()
 print('[grandar] clipped hedges: %d rows + %d topiaries; saved' % (len(HEDGES), len(TOPIARY)))
