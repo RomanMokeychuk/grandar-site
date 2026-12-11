@@ -33,6 +33,10 @@ vg.remove(list(range(len(me.vertices))))
 if hide: vg.add(list(hide), 1.0, 'REPLACE')
 md = w.modifiers.get('hide_portal') or w.modifiers.new('hide_portal', 'MASK')
 md.vertex_group = 'gd_portal_hidden'; md.invert_vertex_group = True
+try:
+    with bpy.context.temp_override(object=w, active_object=w):
+        bpy.ops.object.modifier_move_to_index(modifier='hide_portal', index=0)
+except Exception: pass
 # ---- 2. the front glass of the office (the face towards the yard)
 low = [p for p in P if ox0 + 0.5 < p.x < ox1 - 0.5 and p.z < 8]
 fy = min(p.y for p in low)                                            # front face line
