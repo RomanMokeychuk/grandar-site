@@ -277,24 +277,25 @@ for _ in range(9000):
 # ---------------------------------------------------------------- water
 geo = add(Geo('gd_s3_water', ['water']))
 WZ = -1.6
-WX0, WX1, WY0, WY1, WC = PC[0] - 900, PC[0] + 1100, PC[1] - 900, PC[1] + 900, 12.0
+WX0, WX1, WY0, WY1, WC = PC[0] - 900, PC[0] + 1104, PC[1] - 900, PC[1] + 900, 12.0
 nx_, ny_ = int((WX1 - WX0) / WC), int((WY1 - WY0) / WC)
 WV = {}
 def wv(i, j):
     if (i, j) not in WV:
-        e = 0 < i < nx_ and 0 < j < ny_
-        WV[i, j] = geo.V((WX0 + i * WC + (rnd.uniform(-3.5, 3.5) if e else 0), WY0 + j * WC + (rnd.uniform(-3.5, 3.5) if e else 0),
+        x_, y_ = WX0 + i * WC, WY0 + j * WC
+        e = 0 < i < nx_ and 0 < j < ny_ and abs(x_ - GX0) > 1 and abs(y_ - GY1) > 1     # coast vertices stay on the coast
+        WV[i, j] = geo.V((x_ + (rnd.uniform(-3.5, 3.5) if e else 0), y_ + (rnd.uniform(-3.5, 3.5) if e else 0),
                           WZ + (rnd.uniform(-0.35, 0.35) if e else 0)))
     return WV[i, j]
 for i in range(nx_):
     for j in range(ny_):
         x0, y0 = WX0 + i * WC, WY0 + j * WC
-        if x0 > GX0 + 8 and y0 + WC < GY1 - 8: continue          # under the land
+        if x0 >= GX0 - 0.5 and y0 + WC <= GY1 + 0.5: continue    # land
         if (i + j) % 2: geo.F((wv(i, j), wv(i + 1, j), wv(i + 1, j + 1)), 0); geo.F((wv(i, j), wv(i + 1, j + 1), wv(i, j + 1)), 0)
         else: geo.F((wv(i, j), wv(i + 1, j), wv(i, j + 1)), 0); geo.F((wv(i + 1, j), wv(i + 1, j + 1), wv(i, j + 1)), 0)
 B_ = 6000.0                                                       # far sea
-for (a, b, c, d) in ((WX0 - B_, WX0, WY0 - B_, WY1 + B_), (WX1, WX1 + B_, WY0 - B_, WY1 + B_), (WX0, WX1, WY1, WY1 + B_),
-                     (WX0, WX1, WY0 - B_, WY0)):
+for (a, b, c, d) in ((WX0 - B_, WX0, WY0 - B_, WY1 + B_), (WX0, GX0, WY0 - B_, WY0), (WX0, WX1 + B_, WY1, WY1 + B_),
+                     (WX1, WX1 + B_, GY1, WY1)):
     geo.F((geo.V((a, c, WZ)), geo.V((b, c, WZ)), geo.V((b, d, WZ)), geo.V((a, d, WZ))), 0)
 # ---------------------------------------------------------------- port: slab, quays, markings
 geo = add(Geo('gd_s3_port', ['concrete', 'quay', 'asphalt', 'line', 'yline', 'steel', 'dark']))
@@ -689,6 +690,23 @@ if IN_BLENDER:
                 if k_ in b.inputs: b.inputs[k_].default_value = 0.7
         return m
     c3 = bpy.data.collections.new('GD_s3')
+    gr = bpy.data.objects.get('ground') or next((o for o in bpy.data.objects if o.type == 'MESH' and o.data.materials and
+                                                 any(m and m.name.startswith('GD_ground') for m in o.data.materials)), None)
+    cg = bpy.data.collections.get('GD_ground_s12') or bpy.data.collections.new('GD_ground_s12')
+    if gr:
+        for c in list(gr.users_collection):
+            if c != cg: c.objects.unlink(gr)
+        if gr.name not in cg.objects: cg.objects.link(gr)
+        for sc_ in (s1, s2):
+            if cg.name not in sc_.collection.children: sc_.collection.children.link(cg)
+        wv = [gr.matrix_world @ v.co for v in gr.data.vertices]
+        gz = max(p.z for p in wv)
+        ax0, ax1 = min(p.x for p in wv), min(max(p.x for p in wv), GX1)      # sea = x > GX1 or y < GY0
+        ay0, ay1 = max(min(p.y for p in wv), GY0), max(p.y for p in wv)
+        gme = bpy.data.meshes.new('gd_s3_ground')
+        gme.from_pydata([(ax0, ay0, gz), (ax1, ay0, gz), (ax1, ay1, gz), (ax0, ay1, gz)], [], [(0, 1, 2, 3)])
+        for m in gr.data.materials: gme.materials.append(m)
+        c3.objects.link(bpy.data.objects.new('gd_s3_ground', gme))
     ct_ = bpy.data.collections.new('GD_trans')
     # trucks on the serpentine = copies of the parked scene-1 trucks (same model, yellow GRANDAR trailers)
     fleet = {}
@@ -765,11 +783,13 @@ if IN_BLENDER:
     # scene 3 = scene 1 objects (far away, out of the picture) + the port; frames NT .. NT+LP-1 so it starts where the flight ends
     win.scene = s1; bpy.ops.scene.new(type='LINK_COPY'); s3 = win.scene; s3.name = S3N
     s3.collection.children.link(c3); s3.camera = cam3
+    if cg.name in s3.collection.children: s3.collection.children.unlink(cg)
     s3.frame_start, s3.frame_end = NT, NT + LP - 1
     # transition = scene 2 objects + port + hills, own camera
     win.scene = s2; bpy.ops.scene.new(type='LINK_COPY'); st = win.scene; st.name = STN
     if c3.name not in st.collection.children: st.collection.children.link(c3)
     st.collection.children.link(ct_); st.camera = camt
+    if cg.name in st.collection.children: st.collection.children.unlink(cg)
     st.frame_start, st.frame_end = 1, NT
     win.scene = s3; s3.frame_set(NT)
     bpy.ops.wm.save_mainfile()
