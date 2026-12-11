@@ -12,7 +12,14 @@ import bpy, math, bmesh
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 sc = bpy.context.scene; cam = sc.camera
-CFG['DOWN_X'] = 322.0 - float(sc.get('gd_squeeze', 0.0))   # exit driveway (moves left if the warehouse was shortened)
+def xmap(x):    # layout change made by reshape.py (shorter warehouse, wider office)
+    m = sc.get('gd_xmap')
+    if not m: return x - float(sc.get('gd_squeeze', 0.0)) if x > 300.7 else x
+    X1, X2, O1, O2, P_ = list(m); D_ = X2 - X1; S_ = (O2 - O1 + P_) / (O2 - O1)
+    x = x if x <= X1 else (X1 if x < X2 else x - D_)
+    return x if x <= O1 else (O1 + (x - O1) * S_ if x <= O2 else x + P_)
+CFG['DOWN_X'] = xmap(322.0)                           # exit driveway
+CFG['DOCK'] = (xmap(CFG['DOCK'][0]), CFG['DOCK'][1])  # the dock moved with the warehouse
 sc.render.fps = FPS; sc.frame_start, sc.frame_end = 1, P
 
 sc.frame_set(1); mw = cam.matrix_world.copy()          # camera holds still
