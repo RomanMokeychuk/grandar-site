@@ -16,14 +16,20 @@ CONV = (226.0, 250.0, 38.7)    # conveyor x from, x to, y
 N_BOXES = 12
 BOX_SPEED = 0.7                # m/s (adjusted a little so the loop is seamless)
 LANE_Y = 38.9                  # forklift lane between the wall and the first rack row
-FORK_A, FORK_B = 270.0, 257.0  # forklift drives between these x
+GAPS = (236.0, 258.0)          # cross-aisles cut through all rack rows (x centres), the forklift uses the 2nd one
+GAP_W = 3.6
+KEEP_BOXES = 0.4               # share of the boxes on the racks that stay
+AISLE_Y = 44.3                 # aisle between rack rows 1 and 2
+SLOT = (262.0, 47.0, 2.03)     # where the forklift puts the pallet: x, y, height of the pallet bottom (rack level 2)
 SEED = 11
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix
 rnd = random.Random(SEED)
 win = bpy.context.window
 s1 = bpy.data.scenes.get('Scene') or next(s for s in bpy.data.scenes if s.name != S2)
-P = s1.frame_end; FPS = s1.render.fps; T = P / FPS
+P1 = s1.frame_end; FPS = s1.render.fps
+assert P1 < 1000, 'scene 1 is %d frames: run the faster dock animation (dock_anim) first' % P1
+P = 2 * P1; T = P / FPS            # scene 2 = two scene-1 loops (the forklift needs the time); trucks repeat seamlessly
 def base(o): return o.data.name.split('.')[0] if o.type == 'MESH' and o.data else ''
 # ---------------- clean a previous run
 old = bpy.data.scenes.get(S2)
@@ -51,6 +57,14 @@ s2 = win.scene; s2.name = S2
 if c1.name in s2.collection.children: s2.collection.children.unlink(c1)
 c2 = bpy.data.collections.new('GD_only_s2'); s2.collection.children.link(c2)
 s2.frame_start, s2.frame_end = 1, P
+for o in bpy.data.objects:          # scene-1 animations (the docking truck) repeat in scene 2: close the loop + cycle
+    ad = o.animation_data
+    if not ad or not ad.action or o.get('gd_scene2'): continue
+    for fc in ad.action.fcurves:
+        kp = fc.keyframe_points
+        if len(kp) < 2 or abs(kp[-1].co[0] - P1) > 0.5: continue
+        kp.add(1); kp[-1].co = (P1 + 1, kp[0].co[1]); kp[-1].interpolation = 'LINEAR'
+        if not any(m.type == 'CYCLES' for m in fc.modifiers): fc.modifiers.new('CYCLES')
 def mat(name, rgb, rough, metal=0.0):
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name); m.use_nodes = True
     b = next(nd for nd in m.node_tree.nodes if nd.type == 'BSDF_PRINCIPLED')
@@ -73,6 +87,40 @@ pn = (n3.transposed() @ Vector((0, 0, 1))).normalized()
 bmesh.ops.bisect_plane(bm, geom=geom, plane_co=imw @ Vector((0, 0, CUT_Z)), plane_no=pn)
 up = [f for f in bm.faces if in_band(wc(f)) and wc(f).z > CUT_Z + 0.01]
 bmesh.ops.delete(bm, geom=up, context='FACES')          # dock-side wall + canopy above CUT_Z
+def in_racks(c): return 214.0 < c.x < OX0 - 0.3 and 40.2 < c.y < 66.8 and c.z > 0.06
+px_ = (n3.transposed() @ Vector((1, 0, 0))).normalized()
+for g in GAPS:
+    for xe in (g - GAP_W / 2, g + GAP_W / 2):
+        rk = [f for f in bm.faces if in_racks(wc(f))]
+        geom = rk + list({e for f in rk for e in f.edges}) + list({v for f in rk for v in f.verts})
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=imw @ Vector((xe, 0, 0)), plane_no=px_)
+gapf = [f for f in bm.faces if in_racks(wc(f)) and any(abs(wc(f).x - g) < GAP_W / 2 for g in GAPS)]
+bmesh.ops.delete(bm, geom=gapf, context='FACES')        # cross-aisles through the racks
+lay = bm.faces.layers.float_color.get('Col') or bm.faces.layers.color.get('Col')
+bm.faces.index_update(); seen = set(); islands = []
+for f in bm.faces:
+    if f.index in seen or not in_racks(wc(f)): continue
+    st = [f]; isl = []; seen.add(f.index)
+    while st:
+        q = st.pop(); isl.append(q)
+        for e in q.edges:
+            for h in e.link_faces:
+                if h.index not in seen: seen.add(h.index); st.append(h)
+    islands.append(isl)
+drop = []
+for isl in islands:
+    W_ = [mw @ v.co for q in isl for v in q.verts]
+    sx_ = max(p.x for p in W_) - min(p.x for p in W_); sy_ = max(p.y for p in W_) - min(p.y for p in W_)
+    sz_ = max(p.z for p in W_) - min(p.z for p in W_)
+    if max(sx_, sy_, sz_) > 1.4 or lay is None: continue
+    cc = isl[0][lay]
+    carton = (cc[0] - cc[2] > 0.12) or min(cc[0], cc[1], cc[2]) > 0.45
+    cx_ = sum(p.x for p in W_) / len(W_); cy_ = sum(p.y for p in W_) / len(W_); cz_ = sum(p.z for p in W_) / len(W_)
+    in_slot = abs(cx_ - SLOT[0]) < 1.7 and abs(cy_ - SLOT[1]) < 1.3 and SLOT[2] - 0.2 < cz_ < SLOT[2] + 2.2
+    if carton and (in_slot or rnd.random() > KEEP_BOXES): drop += isl
+dropped = len(drop)
+bmesh.ops.delete(bm, geom=list(set(drop)), context='FACES')
+bm.faces.ensure_lookup_table()
 OX1 = max(p.x for p in Pw if p.z > top - 1.5)           # office right side
 def in_office(c): return OX0 + 0.1 < c.x < OX1 + 1.0
 off = [f for f in bm.faces if in_office(wc(f)) and (
@@ -119,6 +167,7 @@ box(X1 - 0.9, X1 + 1.3, CY - 0.8, CY + 0.8, 0.0, 1.7, MACH)                     
 box(X1 - 0.92, X1 - 0.9, CY - 0.5, CY + 0.5, 0.84, 1.45, DARK)
 box(X1 - 0.9, X1 + 1.3, CY - 0.8, CY + 0.8, 1.7, 1.8, GOLD)
 for y in (40.55,): box(214.0, OX0 - 1.0, y - 0.06, y + 0.06, 0.04, 0.06, LINE)             # rack safety line
+FORK_A = FORK_B = GAPS[1]
 for (a, b, c, d) in ((FORK_B - 2.6, FORK_A + 2.6, 37.05, 37.17), (FORK_B - 2.6, FORK_A + 2.6, 40.25, 40.37),
                      (FORK_B - 2.6, FORK_B - 2.48, 37.05, 40.37), (FORK_A + 2.48, FORK_A + 2.6, 37.05, 40.37)):
     box(a, b, c, d, 0.04, 0.06, LINE)                                                     # forklift working zone
@@ -182,12 +231,12 @@ def island(cx, cy, z):                          # 2 x 2 desks, monitors back to 
             seat(dcx, cy + side * 1.15, z, -side * math.pi / 2, rnd.random() < 0.8)
 nseat = 0
 for li, z in enumerate(LEVELS):
-    xs_ = [ox0 + 2.6 + k * 4.3 for k in range(int((ox1 - ox0 - 4.0) // 4.3) + 1)]
-    ys_ = [oy0 + 3.2 + k * 4.2 for k in range(int((oy1 - oy0 - 5.0) // 4.2) + 1)]
+    xs_ = [ox0 + 3.2 + k * 6.5 for k in range(int((ox1 - ox0 - 5.0) // 6.5) + 1)]
+    ys_ = [oy0 + 4.0 + k * 6.0 for k in range(int((oy1 - oy0 - 6.0) // 6.0) + 1)]
     for i, cx in enumerate(xs_):
         for j, cy in enumerate(ys_):
             if li == 0 and j < 2: continue      # ground floor: entrance hall in front
-            if rnd.random() < 0.12: continue
+            if rnd.random() < 0.35: continue    # free space between the desk groups
             island(cx, cy, z); nseat += 4
     for k in range(3):                          # a few plants
         px, py = rnd.uniform(ox0 + 1, ox1 - 1), rnd.uniform(oy0 + 1.5, oy1 - 1)
@@ -261,42 +310,80 @@ bm = bmesh.new()                                            # carriage + forks +
 box(0.72, 0.8, -0.42, 0.42, 0.0, 0.75, DRK)
 for s in (-1, 1):
     box(0.8, 1.95, s * 0.28 - 0.06, s * 0.28 + 0.06, 0.0, 0.05, DRK)
-box(0.85, 2.05, -0.4, 0.4, 0.05, 0.19, 4)                   # pallet
-for ix in range(2):
-    for iy in range(2):
-        for iz in range(2):
-            box(0.9 + ix * 0.56, 0.9 + ix * 0.56 + 0.52, -0.38 + iy * 0.38, -0.38 + iy * 0.38 + 0.36,
-                0.19 + iz * 0.4, 0.19 + iz * 0.4 + 0.38, 5)
 me = bpy.data.meshes.new('gd_forks'); bm.to_mesh(me); bm.free()
 for m in (mat('GD_fork_yellow', (0.8, 0.56, 0.08), 0.35, 0.2), mat('GD_fork_dark', (0.03, 0.032, 0.036), 0.5),
           mat('GD_fork_grey', (0.25, 0.26, 0.28), 0.4, 0.7), mat('GD_fork_tyre', (0.015, 0.015, 0.015), 0.85),
           mat('GD_pallet', (0.42, 0.28, 0.14), 0.85), CART[1]):
     me.materials.append(m)
 fo = bpy.data.objects.new('gd_forks', me); c2.objects.link(fo); fo.parent = fk
-# timeline: drive to the rack, turn to it, creep in, lift, lower, back out, turn, drive back, turn around
-SEQ = [('move', (FORK_B, LANE_Y), 4.0), ('turn', 90.0, 2.0), ('move', (FORK_B, LANE_Y + 0.5), 1.0),
-       ('lift', 2.1, 3.0), ('wait', 1.0), ('lift', 0.12, 3.0), ('move', (FORK_B, LANE_Y), 1.0),
-       ('turn', 0.0, 2.0), ('move', (FORK_A, LANE_Y), 4.0), ('turn', 180.0, 2.5)]
-tot = sum(s[-1] for s in SEQ); sc_ = min(1.0, T / tot)
-if T > tot * sc_: SEQ.append(('wait', T - tot * sc_ - 1e-6))
-def ease(u): return u * u * (3 - 2 * u)
-state = {'x': FORK_A, 'y': LANE_Y, 'h': 180.0, 'z': 0.12}
-keys = []                                                   # (t_end, start_state, op)
-t = 0.0
+bm = bmesh.new()                                            # pallet with a load of boxes, origin = pallet bottom centre
+box(-0.6, 0.6, -0.4, 0.4, 0.0, 0.14, 4)
+for ix in range(2):
+    for iy in range(2):
+        for iz in range(2):
+            box(-0.55 + ix * 0.56, -0.55 + ix * 0.56 + 0.52, -0.38 + iy * 0.38, -0.38 + iy * 0.38 + 0.36,
+                0.14 + iz * 0.4, 0.14 + iz * 0.4 + 0.38, 5)
+pm = bpy.data.meshes.new('gd_pallet'); bm.to_mesh(pm); bm.free()
+for m in me.materials: pm.materials.append(m)
+pl = bpy.data.objects.new('gd_pallet', pm); c2.objects.link(pl)
+# timeline (two halves = one loop): bring the pallet through the cross-aisle, put it on the rack, drive home empty;
+# then drive back, take it off the rack and bring it home.  Turns are relative (deg), C/R/T = pallet carried /
+# resting on the rack / being set down or lifted off at the slot.
+GX, HY = GAPS[1], LANE_Y; SX, SY, SZ = SLOT
+fy = SY - 1.45                                              # forklift centre when the pallet is in the slot
+def half(pick):
+    car, rest = ('R', 'C') if pick else ('C', 'R')
+    seq = [('move', (GX, AISLE_Y), car), ('turnby', -90, car), ('move', (SX, AISLE_Y), car), ('turnby', 90, car)]
+    if not pick:
+        seq += [('lift', SZ + 0.17, 'C'), ('move', (SX, fy), 'C'), ('lift', SZ - 0.05, 'T'), ('move', (SX, AISLE_Y), 'R'),
+                ('lift', 0.12, 'R')]
+    else:
+        seq += [('lift', SZ - 0.13, 'R'), ('move', (SX, fy), 'R'), ('lift', SZ + 0.17, 'T'), ('move', (SX, AISLE_Y), 'C'),
+                ('lift', 0.12, 'C')]
+    seq += [('turnby', 90, rest), ('move', (GX, AISLE_Y), rest), ('turnby', 90, rest), ('move', (GX, HY), rest),
+            ('turnby', 180, rest), ('wait', 0.0, rest)]
+    return seq
+SEQ = half(False) + half(True)
+state = {'x': GX, 'y': HY, 'h': 90.0, 'z': 0.12}
+def dur(op, st):
+    if op[0] == 'move': return 0.7 + math.hypot(op[1][0] - st['x'], op[1][1] - st['y']) / 1.4
+    if op[0] == 'turnby': return 1.0 + abs(op[1]) / 90.0
+    if op[0] == 'lift': return 0.4 + abs(op[1] - st['z']) / 0.6
+    return 0.0
+st_ = dict(state); plan = []
 for op in SEQ:
-    d = op[-1] * (sc_ if op[0] != 'wait' else 1.0); s0 = dict(state)
-    if op[0] == 'move': state['x'], state['y'] = op[1]
-    elif op[0] == 'turn': state['h'] = op[1]
-    elif op[0] == 'lift': state['z'] = op[1]
-    keys.append((t, t + d, s0, dict(state))); t += d
+    d = dur(op, st_); s0 = dict(st_)
+    if op[0] == 'move': st_['x'], st_['y'] = op[1]
+    elif op[0] == 'turnby': st_['h'] += op[1]
+    elif op[0] == 'lift': st_['z'] = op[1]
+    plan.append([d, s0, dict(st_), op[-1], op[0]])
+busy = sum(p[0] for p in plan); k_ = min(1.0, (T * 0.92) / busy)
+for p in plan: p[0] *= k_
+spare = T - sum(p[0] for p in plan)
+for p in plan:
+    if p[4] == 'wait': p[0] = spare / 2                     # standing at home between the trips
+def ease(u): return u * u * (3 - 2 * u)
+keys = []; t = 0.0
+for d, a, b, flag, kind in plan: keys.append((t, t + d, a, b, flag)); t += d
 def pose(tt):
-    for t0, t1, a, b in keys:
-        if tt <= t1 or (t0, t1) == keys[-1][:2]:
+    for t0, t1, a, b, flag in keys:
+        if tt < t1 or (t0, t1) == keys[-1][:2]:
             u = ease(min(1.0, max(0.0, (tt - t0) / max(1e-6, t1 - t0))))
-            return {k_: a[k_] + (b[k_] - a[k_]) * u for k_ in a}
+            return {k: a[k] + (b[k] - a[k]) * u for k in a}, flag
 PS = [pose(f / FPS) for f in range(P)]
-anim(fk, 'location', 0, [p['x'] for p in PS]); anim(fk, 'location', 1, [p['y'] for p in PS])
-anim(fk, 'rotation_euler', 2, [math.radians(p['h']) for p in PS]); anim(fo, 'location', 2, [p['z'] for p in PS])
+anim(fk, 'location', 0, [p['x'] for p, _ in PS]); anim(fk, 'location', 1, [p['y'] for p, _ in PS])
+anim(fk, 'rotation_euler', 2, [math.radians(p['h']) for p, _ in PS]); anim(fo, 'location', 2, [p['z'] for p, _ in PS])
+pal = []
+for p, flag in PS:
+    hr = math.radians(p['h'])
+    if flag == 'C':
+        pal.append((p['x'] + math.cos(hr) * 1.45, p['y'] + math.sin(hr) * 1.45, p['z'] + 0.05, hr))
+    elif flag == 'T':
+        pal.append((SX, SY, max(SZ, p['z'] + 0.05), hr))
+    else:
+        pal.append((SX, SY, SZ, math.radians(90.0)))
+for i in range(3): anim(pl, 'location', i, [q[i] for q in pal])
+anim(pl, 'rotation_euler', 2, [q[3] for q in pal])
 # ---------------- camera 2
 cam1 = s1.camera
 cam2 = bpy.data.objects.new('cam2', cam1.data.copy()); c2.objects.link(cam2)
@@ -309,5 +396,5 @@ s2.camera = cam2
 s2.frame_set(1)
 bpy.ops.wm.save_mainfile()
 print('[grandar] scene 2 "%s": ceiling faces removed %d, wall/canopy faces cut %d, %d boxes on the conveyor at %.2f m/s, '
-      'forklift loop, office %d floors / %d workplaces, %d frames like scene 1; saved. Look through cam2: mouse over the 3D view, Numpad 0'
-      % (S2, nslab, ncut, N_BOXES, v, FLOORS, nseat, P))
+      'forklift trips through the cross-aisle, %d rack boxes removed, office %d floors / %d workplaces, %d frames (2 x scene 1); saved. Look through cam2: mouse over the 3D view, Numpad 0'
+      % (S2, nslab, ncut, N_BOXES, v, dropped, FLOORS, nseat, P))
