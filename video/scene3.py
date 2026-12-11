@@ -890,12 +890,29 @@ if IN_BLENDER:
         decals = [o for o in fleet[p.get('gd_fleet')] if ('_logo' in o.name or '_decal' in o.name)] if p.get('gd_fleet') is not None else []
         decals = [o for o in decals if (frame.inverted() @ o.matrix_world.translation).length < 8.0]
         CONT = {'scale': (CL / Lm, CW / Wm, CH / Hm), 'var': {}}; CCOLOR = {}
+        PAINT_ATTRS = set()
+        for m_ in p.data.materials:
+            if m_ and m_.use_nodes:
+                for nd in m_.node_tree.nodes:
+                    if nd.type == 'ATTRIBUTE': PAINT_ATTRS.add(nd.attribute_name)
+        print('[grandar] paint attributes:', sorted(PAINT_ATTRS), 'part properties:', list(p.keys()))
         for cn in ['c_gold', 'c_white', 'c_grey', 'c_dark', 'c_teal', 'c_rust', 'c_blue']:
             col_ = bpy.data.collections.new('GD_cont_' + cn)
             me_ = base_me
             ob_ = bpy.data.objects.new('gd_container_' + cn, me_); col_.objects.link(ob_)
-            ob_.color = tuple(p.color) if cn == 'c_gold' else (*[c_ ** 0.9 for c_ in MAT[cn][0]], 1.0)   # GD_paint takes the object colour
-            CCOLOR[cn] = tuple(ob_.color)
+            rgb = (*[c_ ** 0.9 for c_ in MAT[cn][0]], 1.0)
+            ob_.color = tuple(p.color) if cn == 'c_gold' else rgb
+            props = {}
+            for key in p.keys():                      # the paint colour lives in custom properties of the scene-1 parts
+                if key in ('gd_fleet', 'gd_part', 'gd_role', 'gd_mesh0'): continue
+                try: v_ = list(p[key])
+                except TypeError: v_ = p[key]
+                if cn != 'c_gold' and (key in PAINT_ATTRS or not PAINT_ATTRS) and isinstance(v_, list) and len(v_) in (3, 4) \
+                        and all(isinstance(x_, float) for x_ in v_):
+                    v_ = list(rgb[:len(v_)])
+                props[key] = v_
+            for key, v_ in props.items(): ob_[key] = v_
+            CCOLOR[cn] = (tuple(ob_.color), props)
             if cn == 'c_gold':
                 for dcl in decals:
                     dc = dcl.copy(); dc.parent = None; dc.animation_data_clear() if dc.animation_data else None
@@ -909,7 +926,9 @@ if IN_BLENDER:
     def cont_inst(name, cn, coll):
         e = bpy.data.objects.new(name, None); e.instance_type = 'COLLECTION'
         e.instance_collection = CONT['var'].get(cn, CONT['var']['c_gold']); e.scale = CONT['scale']
-        e.color = CCOLOR.get(cn, CCOLOR['c_gold']); e.empty_display_size = 0.5; coll.objects.link(e); return e
+        col_, props = CCOLOR.get(cn, CCOLOR['c_gold']); e.color = col_
+        for key, v_ in props.items(): e[key] = v_
+        e.empty_display_size = 0.5; coll.objects.link(e); return e
     def keys(ob, path, idx, vals, start=1):
         if not ob.animation_data: ob.animation_data_create()
         act = ob.animation_data.action or bpy.data.actions.new(ob.name + '_act'); ob.animation_data.action = act
