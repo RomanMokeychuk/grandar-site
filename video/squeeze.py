@@ -12,7 +12,7 @@ moved = squeezed = hidden = 0
 for o in bpy.data.objects:
     if o.get('gd_fleet') or o.type == 'CAMERA' or o.parent: continue
     mw = o.matrix_world
-    if o.type == 'MESH' and o.data.users == 1:
+    if o.type == 'MESH' and o.data.users == 1 and len(o.data.vertices):
         P = [mw @ v.co for v in o.data.vertices]
         if min(p.x for p in P) >= X2:                     # whole thing east of the cut: just slide it
             o.location.x -= D; moved += 1; continue
