@@ -889,28 +889,13 @@ if IN_BLENDER:
         frame = p.matrix_world @ c0.inverted() @ rz.inverted()          # world matrix of the container in the scene-1 truck
         decals = [o for o in fleet[p.get('gd_fleet')] if ('_logo' in o.name or '_decal' in o.name)] if p.get('gd_fleet') is not None else []
         decals = [o for o in decals if (frame.inverted() @ o.matrix_world.translation).length < 8.0]
-        CONT = {'scale': (CL / Lm, CW / Wm, CH / Hm), 'var': {}}
+        CONT = {'scale': (CL / Lm, CW / Wm, CH / Hm), 'var': {}}; CCOLOR = {}
         for cn in ['c_gold', 'c_white', 'c_grey', 'c_dark', 'c_teal', 'c_rust', 'c_blue']:
             col_ = bpy.data.collections.new('GD_cont_' + cn)
-            me_ = base_me if cn == 'c_gold' else base_me.copy()
-            if cn != 'c_gold':
-                rgb = MAT[cn][0]
-                ca = me_.color_attributes[0] if getattr(me_, 'color_attributes', None) and len(me_.color_attributes) else None
-                if ca and len(ca.data):
-                    arr = [0.0] * (4 * len(ca.data)); ca.data.foreach_get('color', arr)
-                    lum = [0.3 * arr[i] + 0.59 * arr[i + 1] + 0.11 * arr[i + 2] for i in range(0, len(arr), 4)]
-                    avg = sorted(lum)[len(lum) // 2] or 1.0
-                    for j, l_ in enumerate(lum):
-                        k_ = min(1.6, l_ / avg)
-                        arr[4 * j:4 * j + 3] = [min(1.0, c_ * k_) for c_ in rgb]
-                    ca.data.foreach_set('color', arr)
-                else:
-                    for i_, m_ in enumerate(me_.materials):
-                        if not m_: continue
-                        m2 = m_.copy(); bsdf = next((nd for nd in m2.node_tree.nodes if nd.type == 'BSDF_PRINCIPLED'), None) if m2.use_nodes else None
-                        if bsdf and not bsdf.inputs['Base Color'].is_linked: bsdf.inputs['Base Color'].default_value = (*rgb, 1)
-                        me_.materials[i_] = m2
+            me_ = base_me
             ob_ = bpy.data.objects.new('gd_container_' + cn, me_); col_.objects.link(ob_)
+            ob_.color = tuple(p.color) if cn == 'c_gold' else (*[c_ ** 0.9 for c_ in MAT[cn][0]], 1.0)   # GD_paint takes the object colour
+            CCOLOR[cn] = tuple(ob_.color)
             if cn == 'c_gold':
                 for dcl in decals:
                     dc = dcl.copy(); dc.parent = None; dc.animation_data_clear() if dc.animation_data else None
@@ -924,7 +909,7 @@ if IN_BLENDER:
     def cont_inst(name, cn, coll):
         e = bpy.data.objects.new(name, None); e.instance_type = 'COLLECTION'
         e.instance_collection = CONT['var'].get(cn, CONT['var']['c_gold']); e.scale = CONT['scale']
-        e.empty_display_size = 0.5; coll.objects.link(e); return e
+        e.color = CCOLOR.get(cn, CCOLOR['c_gold']); e.empty_display_size = 0.5; coll.objects.link(e); return e
     def keys(ob, path, idx, vals, start=1):
         if not ob.animation_data: ob.animation_data_create()
         act = ob.animation_data.action or bpy.data.actions.new(ob.name + '_act'); ob.animation_data.action = act
