@@ -129,6 +129,12 @@ off = [f for f in bm.faces if in_office(wc(f)) and (
         (wc(f).z > 0.4 and wc(f).y < 36.9) or                                   # front facade
         (wc(f).z > 0.4 and wc(f).x > OX1 - 0.9))]                                # side facade
 bmesh.ops.delete(bm, geom=off, context='FACES')
+ztop = 0.04 + (top - 0.1) / FLOORS * (FLOORS - 1)         # level of the top office floor
+layc = bm.faces.layers.float_color.get('Col') or bm.faces.layers.color.get('Col')
+if layc:
+    gold = [f for f in bm.faces if OX0 - 0.6 < wc(f).x < OX1 + 1.0 and wc(f).z > ztop + 0.3 and
+            f[layc][0] > 0.3 and f[layc][0] - f[layc][2] > 0.3]
+    bmesh.ops.delete(bm, geom=gold, context='FACES')    # yellow strips around the top floor
 bm.to_mesh(wo.data); bm.free()
 nslab, ncut = len(slab), len(up) + len(off)
 # objects on the office front (logo sign, board, door canopy, their lights) would float in the air: scene 1 only
@@ -189,6 +195,7 @@ def boxr(cx, cy, z0, sx, sy, sz, ang, slot):
     for f in {f for vv in r['verts'] for f in vv.link_faces}: f.material_index = slot
 SLAB, COL, DESK, LEGS, SCREEN, CHAIR, SKIN, HAIR, PLANT, POT = range(10)
 SHIRT0 = 10
+GLASS, RUG1, RUG2, SOFA, WOOD, TV = range(15, 21)
 FH = (top - 0.1) / FLOORS
 LEVELS = [0.04 + FH * i for i in range(FLOORS)]
 ox0, ox1, oy0, oy1 = OX0 + 0.25, OX1 - 0.05, 36.0, 68.3
@@ -196,7 +203,7 @@ for z in LEVELS[1:]:
     boxr((ox0 + ox1) / 2, (oy0 + oy1) / 2, z - 0.25, ox1 - ox0, oy1 - oy0, 0.25, 0, SLAB)    # floor slab
 for cx in [ox0 + 0.3 + k * (ox1 - ox0 - 0.6) / 3 for k in range(4)]:
     for cy in [oy0 + 0.4 + k * (oy1 - oy0 - 0.8) / 4 for k in range(5)]:
-        boxr(cx, cy, 0.04, 0.35, 0.35, top - 0.6, 0, COL)                                   # columns
+        boxr(cx, cy, 0.04, 0.35, 0.35, LEVELS[-1] - 0.29, 0, COL)                           # columns (none on the top floor)
 def person(px, py, z, ang):                     # seated office worker facing direction ang
     ca, sa = math.cos(ang), math.sin(ang)
     def at(f, s_=0.0): return px + ca * f - sa * s_, py + sa * f + ca * s_
@@ -229,23 +236,77 @@ def island(cx, cy, z):                          # 2 x 2 desks, monitors back to 
             boxr(dcx, cy + side * 0.135, z + 0.9, 0.54, 0.005, 0.3, 0, SCREEN)              # lit screen
             boxr(dcx, dcy + side * 0.1, z + 0.76, 0.42, 0.14, 0.02, 0, LEGS)                # keyboard
             seat(dcx, cy + side * 1.15, z, -side * math.pi / 2, rnd.random() < 0.8)
+def plant(px, py, z, r=0.45):
+    boxr(px, py, z, 0.4, 0.4, 0.45, 0, POT)
+    res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r, matrix=Matrix.Translation((px, py, z + 0.5 + r)))
+    for f in {f for vv in res['verts'] for f in vv.link_faces}: f.material_index = PLANT
+def meeting(x0, x1, y0, y1, z):                 # glass meeting room: table, 8 chairs, TV
+    for (a, b, c, d) in ((x0, x1, y0, y0 + 0.05), (x0, x0 + 0.05, y0, y1), (x1 - 0.05, x1, y0, y1)):
+        boxr((a + b) / 2, (c + d) / 2, z, b - a, d - c, 2.7, 0, GLASS)
+    for (a, b) in ((x0, x0 + 0.08), (x1 - 0.08, x1)):
+        boxr((a + b) / 2, y0 + 0.04, z, b - a, 0.08, 2.7, 0, LEGS)                       # frame posts
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    boxr(cx, cy, z + 0.72, 3.4, 1.3, 0.05, 0, WOOD)
+    boxr(cx, cy, z, 0.5, 0.3, 0.72, 0, LEGS)
+    for k in range(4):
+        for side in (-1, 1):
+            seat(cx - 1.2 + k * 0.8, cy + side * 1.05, z, -side * math.pi / 2, rnd.random() < 0.5)
+    boxr(cx, y1 - 0.08, z + 1.0, 2.2, 0.06, 1.25, 0, TV)
+    plant(x1 - 0.5, y0 + 0.5, z)
+def lounge(cx, cy, z):                          # rug, L-sofa, coffee table, 2 armchairs
+    boxr(cx, cy, z, 4.6, 3.6, 0.012, 0, RUG1)
+    boxr(cx, cy + 1.2, z, 3.2, 0.9, 0.42, 0, SOFA); boxr(cx, cy + 1.55, z + 0.42, 3.2, 0.2, 0.42, 0, SOFA)
+    boxr(cx - 1.45, cy + 0.2, z, 0.9, 1.7, 0.42, 0, SOFA); boxr(cx - 1.8, cy + 0.2, z + 0.42, 0.2, 1.7, 0.42, 0, SOFA)
+    boxr(cx + 0.2, cy + 0.1, z, 1.3, 0.7, 0.38, 0, WOOD)
+    for dx in (1.6, 0.4):
+        boxr(cx + dx, cy - 1.15, z, 0.8, 0.8, 0.42, 0, SOFA); boxr(cx + dx, cy - 1.5, z + 0.42, 0.8, 0.15, 0.4, 0, SOFA)
+    plant(cx + 2.0, cy + 1.4, z, 0.55)
+def kitchen(x0, y0, y1, z, side):               # counter along the wall + island with stools
+    xw = x0 if side > 0 else x0
+    boxr(xw + side * 0.35, (y0 + y1) / 2, z, 0.7, y1 - y0, 0.9, 0, DESK)
+    boxr(xw + side * 0.35, (y0 + y1) / 2, z + 0.9, 0.72, y1 - y0, 0.04, 0, WOOD)
+    boxr(xw + side * 0.2, (y0 + y1) / 2, z + 1.6, 0.4, y1 - y0, 0.7, 0, DESK)               # upper cabinets
+    ix = xw + side * 2.3
+    boxr(ix, (y0 + y1) / 2, z, 1.0, 2.6, 0.92, 0, DESK); boxr(ix, (y0 + y1) / 2, z + 0.92, 1.1, 2.7, 0.04, 0, WOOD)
+    for k in range(3): boxr(ix + side * 0.85, (y0 + y1) / 2 - 0.8 + k * 0.8, z, 0.38, 0.38, 0.7, 0, CHAIR)
+def shelves(x0, x1, y, z):                      # bookcases along the back wall
+    boxr((x0 + x1) / 2, y - 0.2, z, x1 - x0, 0.4, 2.0, 0, WOOD)
+    xx = x0 + 0.1
+    while xx < x1 - 0.15:
+        w = rnd.uniform(0.15, 0.45)
+        for lv in (0.35, 0.95, 1.55): boxr(xx + w / 2, y - 0.43, z + lv, w * 0.9, 0.05, 0.32, 0, SHIRT0 + rnd.randrange(5))
+        xx += w
 nseat = 0
 for li, z in enumerate(LEVELS):
+    mir = li % 2 == 1                           # every other floor mirrored for variety
+    def X(xl): return (ox0 + ox1 - xl) if mir else xl
     xs_ = [ox0 + 3.2 + k * 6.5 for k in range(int((ox1 - ox0 - 5.0) // 6.5) + 1)]
-    ys_ = [oy0 + 4.0 + k * 6.0 for k in range(int((oy1 - oy0 - 6.0) // 6.0) + 1)]
+    ys_ = [y for y in (oy0 + 4.0 + k * 6.0 for k in range(5)) if y < 56.0]
     for i, cx in enumerate(xs_):
         for j, cy in enumerate(ys_):
-            if li == 0 and j < 2: continue      # ground floor: entrance hall in front
-            if rnd.random() < 0.35: continue    # free space between the desk groups
+            if li == 0 and j < 1: continue      # ground floor: entrance hall in front
+            if rnd.random() < 0.25: continue    # free space between the desk groups
+            boxr(cx, cy, z, 4.4, 3.6, 0.01, 0, RUG2)
             island(cx, cy, z); nseat += 4
-    for k in range(3):                          # a few plants
-        px, py = rnd.uniform(ox0 + 1, ox1 - 1), rnd.uniform(oy0 + 1.5, oy1 - 1)
-        boxr(px, py, z, 0.4, 0.4, 0.45, 0, POT)
-        res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.45, matrix=Matrix.Translation((px, py, z + 0.95)))
-        for f in {f for vv in res['verts'] for f in vv.link_faces}: f.material_index = PLANT
+    mx0, mx1 = (ox1 - 7.2, ox1 - 0.5) if not mir else (ox0 + 0.5, ox0 + 7.2)
+    meeting(mx0, mx1, 60.0, oy1 - 0.3, z)
+    lounge(X(ox0 + 9.5), 63.6, z)
+    kitchen(ox0 + 0.1 if not mir else ox1 - 0.1, 58.5, 63.0, z, 1 if not mir else -1)
+    shelves(X(ox0 + 5.5) - 1.6, X(ox0 + 5.5) + 1.6, oy1 - 0.1, z)
+    for (px, py) in ((ox0 + 0.8, 57.0), (ox1 - 0.8, 57.0), (ox0 + 0.8, oy0 + 1.2), (ox1 - 0.8, oy0 + 1.2)):
+        plant(px, py, z)
+lounge((ox0 + ox1) / 2 + 5.0, oy0 + 3.2, LEVELS[0])          # waiting area at the entrance
 boxr((ox0 + ox1) / 2, oy0 + 3.0, LEVELS[0], 3.6, 0.8, 1.1, 0, DESK)                     # reception desk
 boxr((ox0 + ox1) / 2, oy0 + 3.0, LEVELS[0] + 1.1, 3.7, 0.9, 0.05, 0, POT)
 me = bpy.data.meshes.new('gd_office'); bm.to_mesh(me); bm.free()
+def glass_mat():
+    m = mat('GD_off_glass', (0.85, 0.93, 0.95), 0.03)
+    b = next(nd for nd in m.node_tree.nodes if nd.type == 'BSDF_PRINCIPLED')
+    for k_ in ('Transmission', 'Transmission Weight'):
+        if k_ in b.inputs: b.inputs[k_].default_value = 1.0
+    if 'Alpha' in b.inputs: b.inputs['Alpha'].default_value = 0.35
+    m.blend_method = 'BLEND'
+    return m
 def emit_mat(name, rgb, strength):
     m = mat(name, rgb, 0.2)
     b = next(nd for nd in m.node_tree.nodes if nd.type == 'BSDF_PRINCIPLED')
@@ -260,7 +321,9 @@ for m in (mat('GD_off_slab', (0.86, 0.86, 0.84), 0.7), mat('GD_off_column', (0.8
           mat('GD_off_plant', (0.08, 0.25, 0.05), 0.8), mat('GD_off_pot', (0.78, 0.55, 0.12), 0.4, 0.5),
           mat('GD_shirt_1', (0.9, 0.9, 0.9), 0.7), mat('GD_shirt_2', (0.15, 0.25, 0.45), 0.7),
           mat('GD_shirt_3', (0.55, 0.57, 0.6), 0.7), mat('GD_shirt_4', (0.78, 0.55, 0.12), 0.7),
-          mat('GD_shirt_5', (0.1, 0.1, 0.12), 0.7)):
+          mat('GD_shirt_5', (0.1, 0.1, 0.12), 0.7), glass_mat(), mat('GD_rug_gold', (0.55, 0.4, 0.15), 0.95),
+          mat('GD_rug_grey', (0.3, 0.33, 0.37), 0.95), mat('GD_sofa', (0.17, 0.18, 0.2), 0.9),
+          mat('GD_wood', (0.45, 0.3, 0.17), 0.5), emit_mat('GD_tv', (0.15, 0.3, 0.55), 1.2)):
     me.materials.append(m)
 ob = bpy.data.objects.new('gd_office', me); c2.objects.link(ob)
 # ---------------- boxes running on the conveyor (seamless: they wrap inside the machines)
