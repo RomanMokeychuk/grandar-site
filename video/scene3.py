@@ -9,8 +9,8 @@
 # (used for an offline preview).
 TRANS_S = 3.0            # seconds of the flight (fast, like a scroll)
 RISE = 520.0             # how high the camera climbs in the middle of the flight (m)
-DIST3 = 520.0            # scene-3 camera distance to the port (bigger = more of the port in the picture)
-PT_OFF = (110.0, -10.0)   # what the scene-3 camera looks at, from the coast corner (x along the coast, y out to sea +)
+DIST3 = 460.0            # scene-3 camera distance to the port (bigger = more of the port in the picture)
+PT_OFF = (100.0, 30.0)   # what the scene-3 camera looks at, from the coast corner (x along the coast, y out to sea +)
 SEED = 7
 import math, random
 try:
@@ -410,6 +410,7 @@ def load_glb(L, deck_top):
     sup = max([v[0] for v in V if v[2] > deck_top + 2.5 and v[0] < L / 2] or [12.0])
     B = (max(xs) - min(xs)) * sc
     return V, F, sup, B
+SHIPC = {}
 BAY0 = 24.0                       # first container bay starts here (m from the stern), after the superstructure
 def ship(name, L, B, deck, bow_dir, ox, oy, sup_at_stern=True, tiers=(2, 6), skip=(), model=None):
     g = add(Geo(name, ['hull', 'hullred', 'white', 'glass', 'dark', 'gold', 'steel', 'c_white', 'c_grey', 'c_gold', 'c_dark',
@@ -475,6 +476,7 @@ def ship(name, L, B, deck, bow_dir, ox, oy, sup_at_stern=True, tiers=(2, 6), ski
     # ---- containers: hatch covers, lashing bridges, stacks
     rows = int((B - 1.5) // 2.5); y0 = -(rows * 2.5) / 2 + 1.25
     cg = add(Geo(name + '_boxes', ['c_white', 'c_grey', 'c_gold', 'c_dark', 'c_teal', 'c_rust', 'c_blue'])); cg.is_cont = True
+    SHIPC[name] = {'c': g.xf((L / 2, 0.0, 0.0)), 'h': bow_dir, 'final': False}
     cg.xf = g.xf
     bays = []; x = BAY0
     while x + CL < L * 0.82:
@@ -496,7 +498,7 @@ def ship(name, L, B, deck, bow_dir, ox, oy, sup_at_stern=True, tiers=(2, 6), ski
                 c = rnd.choice(CCOL); ci = ['c_white', 'c_grey', 'c_gold', 'c_dark', 'c_teal', 'c_rust', 'c_blue'].index(c)
                 z = deck + 0.5 + t_ * CH
                 cg.box(bx - CL / 2, bx + CL / 2, cy - CW / 2 + 0.03, cy + CW / 2 - 0.03, z, z + CH - 0.03, ci)
-                CPL.append({'p': g.xf((bx, cy, z)), 'a': bow_dir, 'c': c, 'final': False})
+                CPL.append({'p': g.xf((bx, cy, z)), 'a': bow_dir, 'c': c, 'final': False, 'ship': name})
     g.xf = None; cg.xf = None
     return bays, y0, rows
 # ship 1 at the pier (bow out to sea = +y), ship 2 at the quay (bow -x)
@@ -625,6 +627,8 @@ for n_, (bx, by, nb, ph) in enumerate(((40, -62, 8, 0.1), (190, -96, 16, 0.6), (
     OBJS[-1] = (g, {'loc': vals, 'rot': 0.0})
 # ---------------------------------------------------------------- turn the port (not hills/road) 180 deg to its corner
 def turn_port():
+    for sh in SHIPC.values():
+        if not sh['final']: sh['final'] = True; sh['c'] = R(sh['c']); sh['h'] += math.pi
     for c in CPL:
         if not c['final']: c['final'] = True; c['p'] = R(c['p']); c['a'] += math.pi
     for g, an in OBJS:
@@ -634,6 +638,7 @@ def turn_port():
             an['loc'] = [R(p) for p in an['loc']]
             if 'rot' in an: an['rot'] += math.pi
             if 'rotz' in an: an['rotz'] = [r_ + math.pi for r_ in an['rotz']]
+            if 'trl' in an: an['trl'] = [r_ + math.pi for r_ in an['trl']]
 turn_port()
 # ---------------------------------------------------------------- cameras
 def cam_at(tx, ty, tz, d):
@@ -679,27 +684,59 @@ def truck_geo(name, kind, col):
         ci = 6 + ['c_white', 'c_grey', 'c_gold', 'c_dark', 'c_teal', 'c_rust', 'c_blue'].index(col)
         g.box(-8.2, 4.0, -1.22, 1.22, 1.2, 3.77, ci)
     return g
-def path_anim(pts, phase, closed=False, speed=None):
-    P = resample(fillet(pts, 12.0, 1.5), 1.0)
+VMAX, ALAT, ACC, DEC = 7.0, 1.3, 0.9, 1.4      # real truck: top speed m/s, side / forward / braking acceleration m/s2
+PLAY = 2.0                                       # port plays 2x like scene 1
+LTR_ = 8.75                                      # kingpin -> trailer axles (m)
+def path_anim(pts, phase, stops=()):
+    P = resample(fillet(pts, 13.0, 1.0), 1.0)
     ins = [i for i, p in enumerate(P) if IN_VIEW(R(p))]
     if ins: P = P[max(0, ins[0] - 2):ins[-1] + 3]
-    L = len(P) - 1
-    v = speed if speed else L / TL
-    def at(t):
-        s = (phase * L + v * t) % L; i = int(s); u = s - i
-        a, b = P[i], P[min(i + 1, L)]
-        c, d = P[max(0, i - 3)], P[min(L, i + 4)]
-        return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u), math.atan2(d[1] - c[1], d[0] - c[0])
-    locs, rots = [], []
-    prev = None
+    n = len(P)
+    hd = [math.atan2(P[min(n - 1, i + 2)][1] - P[max(0, i - 2)][1], P[min(n - 1, i + 2)][0] - P[max(0, i - 2)][0]) for i in range(n)]
+    vl = []
+    for i in range(n):                           # curve speed limit from the heading change over 6 m
+        d_ = abs((hd[min(n - 1, i + 3)] - hd[max(0, i - 3)] + math.pi) % (2 * math.pi) - math.pi)
+        rad = 6.0 / max(d_, 1e-4); vl.append(min(VMAX, math.sqrt(ALAT * rad)))
+    stop_i = []
+    for sp in stops:                             # stop points (gate), given as port-local points
+        q = W(*sp); stop_i.append(min(range(n), key=lambda i: (P[i][0] - q[0]) ** 2 + (P[i][1] - q[1]) ** 2))
+    for i in stop_i: vl[i] = 0.0
+    v = vl[:]; v[0] = min(v[0], VMAX)
+    for i in range(1, n): v[i] = min(v[i], math.sqrt(v[i - 1] ** 2 + 2 * ACC))       # accelerate
+    for i in range(n - 2, -1, -1): v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 2 * DEC))  # brake in time
+    T = [0.0]
+    for i in range(1, n):
+        T.append(T[-1] + 2.0 / max(0.3, v[i - 1] + v[i]) / PLAY)
+        if i in stop_i: T[-1] += 3.0 / PLAY      # wait at the gate
+    tot = T[-1]; k = max(1.0, tot / (TL * 0.97))  # too long for one loop: play a bit faster
+    T = [t_ / k for t_ in T]; tot /= k
+    def s_at(t):                                 # path position (m) at time t (out of the picture after the end)
+        t = t % TL
+        if t >= tot: return n - 1.0
+        lo_, hi_ = 0, n - 1
+        while hi_ - lo_ > 1:
+            m_ = (lo_ + hi_) // 2
+            if T[m_] <= t: lo_ = m_
+            else: hi_ = m_
+        return lo_ + (t - T[lo_]) / max(1e-6, T[hi_] - T[lo_])
+    def pt(s_):
+        s_ = max(-20.0, min(n - 1.0, s_))
+        if s_ < 0: return (P[0][0] + math.cos(hd[0]) * s_, P[0][1] + math.sin(hd[0]) * s_)
+        i = min(int(s_), n - 2); u = s_ - i
+        return (P[i][0] + (P[i + 1][0] - P[i][0]) * u, P[i][1] + (P[i + 1][1] - P[i][1]) * u)
+    locs, rots, trl = [], [], []
     for fr in range(LP):
-        p, h = at(fr / FPS)
-        if prev is not None:
-            while h - prev > math.pi: h -= 2 * math.pi
-            while h - prev < -math.pi: h += 2 * math.pi
-        prev = h; locs.append((p[0], p[1], ZP)); rots.append(h)
-    locs.append(locs[0]); rots.append(rots[0] + round((rots[-1] - rots[0]) / (2 * math.pi)) * 2 * math.pi)
-    return locs, rots, v
+        s_ = s_at(fr / FPS + phase * TL)
+        p = pt(s_); f_ = pt(s_ + 2.0); b_ = pt(s_ - 2.0); ax_ = pt(s_ - LTR_)
+        h = math.atan2(f_[1] - b_[1], f_[0] - b_[0]); t_ = math.atan2(p[1] - ax_[1], p[0] - ax_[0])
+        if rots:
+            while h - rots[-1] > math.pi: h -= 2 * math.pi
+            while h - rots[-1] < -math.pi: h += 2 * math.pi
+            while t_ - trl[-1] > math.pi: t_ -= 2 * math.pi
+            while t_ - trl[-1] < -math.pi: t_ += 2 * math.pi
+        locs.append((p[0], p[1], ZP)); rots.append(h); trl.append(t_)
+    locs.append(locs[0]); rots.append(rots[0]); trl.append(trl[0])
+    return locs, rots, (n - 1) / tot, trl
 ROUTES = [  # port-local waypoints, both ends out of the picture
     ([(520, -8), (10, -8), (10, -420)], 3),
     ([(18, -420), (18, -16), (520, -16)], 3),
@@ -707,12 +744,13 @@ ROUTES = [  # port-local waypoints, both ends out of the picture
     ([(520, -48), (178, -48), (178, -236), (640, -236)], 2),
 ]
 IN_VIEW = footprint(CAM3, 28.0)
+GATE_STOPS = {2: [(166, -196)], 3: [(178, -210)]}          # trucks stop at the customs gate
 NTR = 0; SPEEDS = []
 for ri, (wp, n) in enumerate(ROUTES):
     for k in range(n):
         cc_ = rnd.choice(CCOL); g = add(truck_geo('gd_s3_truck%d' % (NTR + 1), 'box', cc_)); g.is_truck = True; g.col = cc_
-        locs, rots, v = path_anim([W(*p) for p in wp], (k + rnd.uniform(0.1, 0.4)) / n)
-        OBJS[-1] = (g, {'loc': locs, 'rotz': rots}); NTR += 1; SPEEDS.append(v)
+        locs, rots, v, trl = path_anim([W(*p) for p in wp], (k + rnd.uniform(0.1, 0.4)) / n, GATE_STOPS.get(ri, ()))
+        OBJS[-1] = (g, {'loc': locs, 'rotz': rots, 'trl': trl}); NTR += 1; SPEEDS.append(v)
 turn_port()
 # ---------------------------------------------------------------- the truck on the serpentine (transition only)
 RL = resample(ROAD, 1.0); RLZ = [max(0.0, hills(x, y)) for x, y in RL]
@@ -792,9 +830,14 @@ if IN_BLENDER:
             geo_ = node('ShaderNodeNewGeometry')
             bump = node('ShaderNodeBump', name='gd_bump')
             if name == 'water':                      # gentle ripples
-                tex = node('ShaderNodeTexNoise'); tex.inputs['Scale'].default_value = 0.15
+                tex = node('ShaderNodeTexNoise', noise_dimensions='4D'); tex.inputs['Scale'].default_value = 0.15
                 tex.inputs['Detail'].default_value = 4.0
-                nt.links.new(geo_.outputs['Position'], tex.inputs['Vector'])
+                off = node('ShaderNodeCombineXYZ'); add_ = node('ShaderNodeVectorMath', operation='ADD')
+                nt.links.new(geo_.outputs['Position'], add_.inputs[0]); nt.links.new(off.outputs[0], add_.inputs[1])
+                nt.links.new(add_.outputs[0], tex.inputs['Vector'])
+                for sock, fn_ in ((off.inputs['Z'], 'cos'), (tex.inputs['W'], 'sin')):     # circle in (z, w): moves and loops
+                    fc_ = sock.driver_add('default_value'); fc_.driver.type = 'SCRIPTED'
+                    fc_.driver.expression = '7.0*%s(frame*%.8f)' % (fn_, 2 * math.pi / LP)
                 nt.links.new(tex.outputs['Fac'], bump.inputs['Height'])
                 bump.inputs['Strength'].default_value = 0.25; bump.inputs['Distance'].default_value = 0.6
             else:                                    # corrugated container walls (vertical ribs every 0.28 m)
@@ -931,7 +974,7 @@ if IN_BLENDER:
                 lum = [0.3 * arr[i] + 0.59 * arr[i + 1] + 0.11 * arr[i + 2] for i in range(0, len(arr), 4)]
                 ref = sorted(lum)[int(len(lum) * 0.7)] or 1.0          # the main body colour
                 for j, l_ in enumerate(lum):
-                    k_ = min(1.5, l_ / ref)
+                    k_ = 0.8 + 0.2 * min(1.2, l_ / ref)          # keep the shading soft (no grey stripes)
                     arr[4 * j:4 * j + 3] = [min(1.0, c_ * k_) for c_ in rgb_]
                 ca.data.foreach_set('color', arr)
             ob_ = bpy.data.objects.new('gd_container_' + cn, me_); col_.objects.link(ob_)
@@ -978,6 +1021,7 @@ if IN_BLENDER:
     nobj = 0
     rt_names = {q[0] for q in ROADTRUCKS} if TMPL else set()
     tractors = [q for q in TMPL]
+    SHIPOB = {}
     for g, an in OBJS:
         if g.name in rt_names: continue
         if CONT and g.is_cont and not an: continue
@@ -1002,22 +1046,40 @@ if IN_BLENDER:
             cme = bpy.data.meshes.new(g.name + '_chassis'); cme.from_pydata(ch.v, [], ch.f)
             for mn in ch.mats: cme.materials.append(mat(mn))
             cme.polygons.foreach_set('material_index', ch.m); cme.update()
-            cob = bpy.data.objects.new(g.name + '_chassis', cme); c3.objects.link(cob)
-            cob.parent = ob; cob.location = (0, 0, -z0)
+            cob = bpy.data.objects.new(g.name + '_chassis', cme); c3.objects.link(cob); cob.rotation_mode = 'XYZ'
+            for i, vals_ in enumerate(([p[0] for p in an['loc']], [p[1] for p in an['loc']], [p[2] for p in an['loc']])):
+                keys(cob, 'location', i, vals_).modifiers.new('CYCLES')
+            keys(cob, 'rotation_euler', 2, an.get('trl', an['rotz'])).modifiers.new('CYCLES')     # trailer swings behind
             if CONT:
-                ce = cont_inst(g.name + '_box', g.col, c3); ce.parent = ob; ce.location = (-5.0, 0, 1.36 - z0)
+                ce = cont_inst(g.name + '_box', g.col, c3); ce.parent = cob; ce.location = (-5.0, 0, 1.36)
             else:
                 cb_ = Geo('cb', [g.col]); cb_.box(-11.1, 1.1, -CW / 2, CW / 2, 1.36, 1.36 + CH, 0)
                 bme = bpy.data.meshes.new(g.name + '_box'); bme.from_pydata(cb_.v, [], cb_.f); bme.materials.append(mat(g.col))
-                bob = bpy.data.objects.new(g.name + '_box', bme); c3.objects.link(bob); bob.parent = ob; bob.location = (0, 0, -z0)
+                bob = bpy.data.objects.new(g.name + '_box', bme); c3.objects.link(bob); bob.parent = cob
             nobj += 1
             continue
         me = bpy.data.meshes.new(g.name); me.from_pydata(g.v, [], g.f)
         for mn in g.mats: me.materials.append(mat(mn))
         me.polygons.foreach_set('material_index', g.m)
+        shp = SHIPC.get(g.name) or SHIPC.get(g.name[:-6]) if g.name.endswith('_boxes') or g.name in SHIPC else None
+        if shp:                                       # ship: origin in its middle, axes along the hull (to roll it)
+            cx_, cy_, _ = shp['c']; hc, hs = math.cos(-shp['h']), math.sin(-shp['h'])
+            me.vertices.foreach_set('co', [c_ for v_ in g.v for c_ in ((v_[0] - cx_) * hc - (v_[1] - cy_) * hs,
+                                                                       (v_[0] - cx_) * hs + (v_[1] - cy_) * hc, v_[2])])
         if g.name == 'gd_s3_water': me.polygons.foreach_set('use_smooth', [True] * len(g.f))
         me.update()
         ob = bpy.data.objects.new(g.name, me); c3.objects.link(ob); nobj += 1
+        if shp:
+            ob.rotation_mode = 'XYZ'; SHIPOB[g.name] = ob
+            ph = (hash(g.name[:13]) % 100) / 100.0 * 2 * math.pi
+            fr_ = range(LP + 1)
+            keys(ob, 'location', 0, [shp['c'][0]] * 2); keys(ob, 'location', 1, [shp['c'][1]] * 2)
+            for i_, vals_ in ((('location', 2), [0.10 * math.sin(2 * math.pi * 2 * f / LP + ph) for f in fr_]),
+                              (('rotation_euler', 0), [math.radians(0.3) * math.sin(2 * math.pi * 3 * f / LP + ph * 1.7) for f in fr_]),
+                              (('rotation_euler', 1), [math.radians(0.08) * math.sin(2 * math.pi * 1 * f / LP + ph * 0.6) for f in fr_])):
+                keys(ob, i_[0], i_[1], vals_).modifiers.new('CYCLES')
+            ob.rotation_euler.z = shp['h']
+            continue
         if not an: continue
         L_ = an['loc']
         for i in range(3):
@@ -1031,7 +1093,13 @@ if IN_BLENDER:
             fc = keys(ob, 'scale', 2, an['sz']); fc.modifiers.new('CYCLES')
     if CONT:
         for k_, c in enumerate(CPL):
-            e = cont_inst('gd_s3_c%04d' % k_, c['c'], c3); e.location = c['p']; e.rotation_euler.z = c['a']
+            e = cont_inst('gd_s3_c%04d' % k_, c['c'], c3)
+            sob = SHIPOB.get(c.get('ship', ''))
+            if sob:                                   # containers on deck move with their ship
+                sh = SHIPC[c['ship']]; hc, hs = math.cos(-sh['h']), math.sin(-sh['h']); dx, dy = c['p'][0] - sh['c'][0], c['p'][1] - sh['c'][1]
+                e.parent = sob; e.location = (dx * hc - dy * hs, dx * hs + dy * hc, c['p'][2]); e.rotation_euler.z = c['a'] - sh['h']
+            else:
+                e.location = c['p']; e.rotation_euler.z = c['a']
     # cameras
     cam3 = bpy.data.objects.new('cam3', cam2.data.copy()); c3.objects.link(cam3)
     cam3.data.clip_start, cam3.data.clip_end = 1.0, 12000.0
