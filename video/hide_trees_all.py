@@ -20,7 +20,7 @@ for o in list(bpy.data.objects):
     if not d.startswith('mesh_0'): continue
     me = o.data; cols = col_of(me)
     bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table()
-    seen = set(); hide_v = set()
+    seen = set(); hide_v = set(); small = []
     for f in bm.faces:
         if f.index in seen: continue
         stack = [f]; isl = []; seen.add(f.index)
@@ -32,6 +32,7 @@ for o in list(bpy.data.objects):
         vs = {v for q in isl for v in q.verts}
         xs = [v.co.x for v in vs]; ys = [v.co.y for v in vs]; zs = [v.co.z for v in vs]
         foot = max(max(xs) - min(xs), max(ys) - min(ys)); top = max(zs); h = top - min(zs)
+        if foot < 1.2 and top < 2.4: small.append(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs), top, vs))
         if foot > 6.0 or top < 0.04: continue                                # ground and roads stay; trees AND small bushes go
         person = foot < 1.2 and 1.3 < h < 2.3                                 # a standing figure, any colour
         if cols and not person:
@@ -40,6 +41,16 @@ for o in list(bpy.data.objects):
         elif not person and o.active_material and not any(k in o.active_material.name.lower() for k in ('foliage', 'leaf', 'tree', 'bark', 'garden')):
             continue
         hide_v |= {v.index for v in vs}
+    # figures made of several pieces (legs, body, head): group small pieces standing on one spot
+    groups = []
+    for it in small:
+        for g in groups:
+            if abs(g[0] - it[0]) < 0.6 and abs(g[1] - it[1]) < 0.6: g[2].append(it); break
+        else: groups.append([it[0], it[1], [it]])
+    for gx, gy, items in groups:
+        lo = min(i[2] for i in items); hi = max(i[3] for i in items)
+        if lo < 0.3 and 1.3 < hi - lo < 2.3 and len(items) >= 1:
+            for i in items: hide_v |= {v.index for v in i[4]}
     bm.free()
     if not hide_v: continue
     vg = o.vertex_groups.get('gd_trees_hidden') or o.vertex_groups.new(name='gd_trees_hidden')
