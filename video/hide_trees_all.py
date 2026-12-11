@@ -1,4 +1,4 @@
-# Removes EVERY tree from the picture: trunks and crowns that sit inside the ground model, inside the garden beds
+# Removes EVERY tree and bush from the picture (also the garden beds and all figures of people): trunks and crowns that sit inside the ground model, inside the garden beds
 # and in the separate tree objects. Reversible: it only adds a "hide_trees" Mask modifier (delete it to bring them back).
 import bpy, bmesh
 def col_of(me):
@@ -14,9 +14,10 @@ total = 0
 for o in list(bpy.data.objects):
     if o.type != 'MESH': continue
     n, d = o.name, o.data.name
-    if n.startswith(('trees', 'tree_crowns', 'obj_0t')) or d.startswith(('mesh_trees', 'mesh_tree_crowns', 'mesh_0t')):
+    if n.startswith(('trees', 'tree_crowns', 'obj_0t', 'gardens', 'obj_50_')) or \
+       d.startswith(('mesh_trees', 'mesh_tree_crowns', 'mesh_0t', 'mesh_gardens', 'mesh_50')):
         o.hide_render = True; o.hide_viewport = True; continue
-    if not (d.startswith(('mesh_0', 'mesh_gardens')) or n.startswith('gardens')): continue
+    if not d.startswith('mesh_0'): continue
     me = o.data; cols = col_of(me)
     bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table()
     seen = set(); hide_v = set()
@@ -31,7 +32,7 @@ for o in list(bpy.data.objects):
         vs = {v for q in isl for v in q.verts}
         xs = [v.co.x for v in vs]; ys = [v.co.y for v in vs]; zs = [v.co.z for v in vs]
         foot = max(max(xs) - min(xs), max(ys) - min(ys)); top = max(zs); h = top - min(zs)
-        if foot > 6.0 or top < 0.9 or h < 0.5: continue                      # ground, roads, hedges, flowers stay
+        if foot > 6.0 or top < 0.04: continue                                # ground and roads stay; trees AND small bushes go
         if cols:
             r = sum(cols[q.index][0] for q in isl) / len(isl); g_ = sum(cols[q.index][1] for q in isl) / len(isl); b = sum(cols[q.index][2] for q in isl) / len(isl)
             if not is_tree_colour(r, g_, b): continue
@@ -50,5 +51,10 @@ for o in list(bpy.data.objects):
     except Exception: pass
     total += len(hide_v)
     print('[grandar] %s: hid %d tree vertices' % (o.name, len(hide_v)))
+for o in bpy.data.objects:                     # every figure of a person (old site figures and the box-made workers)
+    p = o
+    while p:
+        if p.name.startswith(('worker', 'forklift')): o.hide_render = True; o.hide_viewport = True; break
+        p = p.parent
 bpy.ops.wm.save_mainfile()
-print('[grandar] all trees hidden (%d vertices), saved' % total)
+print('[grandar] all trees, bushes, garden beds and people hidden (%d vertices), saved' % total)
