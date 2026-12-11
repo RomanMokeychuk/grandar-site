@@ -20,12 +20,10 @@ BALLS = [(290.55, 30.75), (295.2, 30.75)]   # planters at the foot of the stairs
 bm = bmesh.new()
 def rounded_box(cx, cy, z0, sx, sy, sz, r, slot, cuts=6, jitter=0.018):
     """subdivided cube pushed into a rounded box, with a little leafy unevenness"""
-    res = bmesh.ops.create_cube(bm, size=1.0)
-    vs = res['verts']; es = list({e for v in vs for e in v.link_edges})
-    sub = bmesh.ops.subdivide_edges(bm, edges=es, cuts=cuts, use_grid_fill=True)
-    allv = set(vs) | {e for e in sub['geom'] if isinstance(e, bmesh.types.BMVert)}
-    faces = {f for v in allv for f in v.link_faces}
-    allv = {v for f in faces for v in f.verts}
+    tb = bmesh.new()                         # built in its own bmesh, then appended to the main one
+    bmesh.ops.create_cube(tb, size=1.0)
+    bmesh.ops.subdivide_edges(tb, edges=tb.edges[:], cuts=cuts, use_grid_fill=True)
+    allv = tb.verts[:]
     hx, hy, hz = sx / 2, sy / 2, sz / 2
     core = Vector((max(0, hx - r), max(0, hy - r), max(0, hz - r)))
     for v in allv:
@@ -35,7 +33,9 @@ def rounded_box(cx, cy, z0, sx, sy, sz, r, slot, cuts=6, jitter=0.018):
         n = d.normalized() if d.length > 1e-6 else Vector((0, 0, 1))
         p = c + n * (r + rnd.uniform(-jitter, jitter))
         v.co = Vector((cx, cy, z0 + hz)) + p
-    for f in faces: f.material_index = slot
+    for f in tb.faces: f.material_index = slot
+    tmp = bpy.data.meshes.new('gd_tmp'); tb.to_mesh(tmp); tb.free()
+    bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
 def hedge(x0, x1, y0, y1, h):
     along_x = (x1 - x0) >= (y1 - y0)
     L = (x1 - x0) if along_x else (y1 - y0); W = (y1 - y0) if along_x else (x1 - x0)
