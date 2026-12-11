@@ -22,6 +22,8 @@ for dt in ('OPTIX', 'CUDA'):
             for d in pr.devices: d.use = d.type == dt
             c.device = 'GPU'; print('[grandar] GPU', dt); break
     except Exception: pass
+vs = sc.view_settings; vs.exposure = float(opt.get('exposure', 0.45))   # brighter picture (0 = as set in Blender)
+print('[grandar] exposure', vs.exposure, 'look', vs.look)
 rx = int(opt.get('res', 1920)); sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = rx, rx * 9 // 16, 100
 if 'frames' in opt: a, b = opt['frames'].split('-'); sc.frame_start, sc.frame_end = int(a), int(b)
 ims = sc.render.image_settings
