@@ -118,6 +118,7 @@ def reverse_into_dock(K0, L, dock, r_a=9.0):
     return out
 
 def dock_cycle(visible, k=1.0):
+    DOWN_X = CFG.get('DOWN_X', 322.0)
     """comes in by the left driveway, drives along the docks past its dock, stops, backs in (physically), stays,
     pulls out and leaves by the right driveway."""
     DOCK = CFG.get('DOCK', DOCK_DEFAULT); L = CFG['L_TR']
