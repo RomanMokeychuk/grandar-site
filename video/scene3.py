@@ -127,10 +127,10 @@ MAT = {
     'asphalt': ((0.1, 0.1, 0.105), 0.8, 0), 'line': ((0.85, 0.85, 0.82), 0.6, 0), 'yline': ((0.85, 0.65, 0.05), 0.6, 0),
     'concrete': ((0.62, 0.61, 0.58), 0.85, 0), 'quay': ((0.45, 0.44, 0.42), 0.9, 0), 'water': ((0.06, 0.24, 0.40), 0.08, 0),
     'crane': ((0.74, 0.75, 0.77), 0.45, 0.3), 'gold': ((0.78, 0.55, 0.12), 0.35, 0.6), 'dark': ((0.05, 0.05, 0.055), 0.5, 0.2),
-    'steel': ((0.3, 0.31, 0.33), 0.4, 0.7), 'hull': ((0.11, 0.12, 0.13), 0.5, 0.2), 'hullred': ((0.35, 0.09, 0.06), 0.6, 0),
+    'steel': ((0.3, 0.31, 0.33), 0.4, 0.7), 'hull': ((0.08, 0.10, 0.14), 0.45, 0.2), 'hullred': ((0.35, 0.09, 0.06), 0.6, 0),
     'white': ((0.86, 0.86, 0.85), 0.5, 0), 'glass': ((0.08, 0.12, 0.16), 0.1, 0.3), 'roof': ((0.16, 0.17, 0.18), 0.7, 0),
     'wall': ((0.80, 0.79, 0.76), 0.8, 0), 'tyre': ((0.02, 0.02, 0.02), 0.85, 0), 'cab': ((0.22, 0.27, 0.27), 0.4, 0.3),
-    'trailer': ((0.80, 0.58, 0.12), 0.45, 0.1),
+    'trailer': ((0.80, 0.58, 0.12), 0.45, 0.1), 'orange': ((0.95, 0.38, 0.05), 0.5, 0),
     'c_white': ((0.82, 0.82, 0.8), 0.6, 0.1), 'c_grey': ((0.55, 0.56, 0.57), 0.6, 0.1), 'c_gold': ((0.76, 0.54, 0.13), 0.5, 0.2),
     'c_dark': ((0.2, 0.22, 0.24), 0.6, 0.1), 'c_teal': ((0.16, 0.33, 0.36), 0.6, 0.1), 'c_rust': ((0.45, 0.2, 0.12), 0.6, 0.1),
     'c_blue': ((0.15, 0.24, 0.42), 0.6, 0.1),
@@ -284,8 +284,7 @@ def wv(i, j):
     if (i, j) not in WV:
         x_, y_ = WX0 + i * WC, WY0 + j * WC
         e = 0 < i < nx_ and 0 < j < ny_ and abs(x_ - GX0) > 1 and abs(y_ - GY1) > 1     # coast vertices stay on the coast
-        WV[i, j] = geo.V((x_ + (rnd.uniform(-3.5, 3.5) if e else 0), y_ + (rnd.uniform(-3.5, 3.5) if e else 0),
-                          WZ + (rnd.uniform(-0.35, 0.35) if e else 0)))
+        WV[i, j] = geo.V((x_, y_, WZ + (rnd.uniform(-0.12, 0.12) if e else 0)))
     return WV[i, j]
 for i in range(nx_):
     for j in range(ny_):
@@ -407,47 +406,82 @@ def load_glb(L, deck_top):
     sup = max([v[0] for v in V if v[2] > deck_top + 2.5 and v[0] < L / 2] or [12.0])
     B = (max(xs) - min(xs)) * sc
     return V, F, sup, B
+BAY0 = 24.0                       # first container bay starts here (m from the stern), after the superstructure
 def ship(name, L, B, deck, bow_dir, ox, oy, sup_at_stern=True, tiers=(2, 6), skip=(), model=None):
     g = add(Geo(name, ['hull', 'hullred', 'white', 'glass', 'dark', 'gold', 'steel', 'c_white', 'c_grey', 'c_gold', 'c_dark',
-                       'c_teal', 'c_rust', 'c_blue']))
-    HUL, RED, WH, GL, DKk, GD, ST = range(7)
+                       'c_teal', 'c_rust', 'c_blue', 'orange', 'crane']))
+    HUL, RED, WH, GL, DKk, GD, ST = range(7); ORG, LGR = 14, 15
     g.xf = xform(ox, oy, 0, bow_dir)
-    if model:
-        MV, MF, sup, B = model; zt = deck + 0.5; base = len(g.v)
-        for v in MV: g.V(v)
-        for f in MF:
-            a, b_, c = (MV[k] for k in f); cx = (a[0] + b_[0] + c[0]) / 3; cz = (a[2] + b_[2] + c[2]) / 3
-            m = WH if (cz > zt + 0.8 and cx < sup + 1.0) else ST if cz > zt - 0.6 else GD if zt - 2.4 < cz < zt - 1.6 \
-                else RED if cz < WZ + 0.2 else HUL
-            g.F((base + f[0], base + f[1], base + f[2]), m)
-        s0 = sup - 12.5
-    def outline(sc, bowl, n=7):
-        pts = [(0, -B / 2 * sc), (L - bowl, -B / 2 * sc)]
+    def outline(sc, bowl, n=10):     # deck plan: rounded transom at the stern, long fine bow
+        hb = B / 2 * sc
+        pts = [(0.0, -hb * 0.86), (0.6, -hb * 0.96), (2.0, -hb), (L - bowl, -hb)]
         for k in range(1, n):
-            u = k / n; pts.append((L - bowl + bowl * u, -B / 2 * sc * math.cos(u * math.pi / 2) ** 0.7))
+            u = k / n; pts.append((L - bowl + bowl * u, -hb * (1 - u ** 2.2) ** 0.75))
         pts.append((L, 0.0))
-        return pts + [(x, -y) for x, y in pts[-2:0:-1]] + [(0, B / 2 * sc)]
-    secs = [] if model else [(deck, outline(1.0, 0.16 * L)), (WZ + 0.3, outline(0.98, 0.15 * L)), (WZ - 0.3, outline(0.98, 0.15 * L)),
-            (-9.0, outline(0.8, 0.2 * L))]
+        return pts + [(x, -y) for x, y in pts[-2:0:-1]] + [(0.0, hb * 0.86)]
+    secs = [(deck + 1.3, outline(1.0, 0.18 * L)), (deck, outline(1.0, 0.18 * L)), (deck - 1.2, outline(1.0, 0.18 * L)),
+            (deck - 1.9, outline(0.998, 0.18 * L)), (WZ + 0.35, outline(0.985, 0.17 * L)), (WZ - 0.2, outline(0.98, 0.17 * L)),
+            (-9.5, outline(0.86, 0.24 * L))]
+    mats = [HUL, HUL, GD, HUL, HUL, RED]      # bulwark, top band, gold stripe, hull side, boot top, bottom
     ids = [[g.V((x, y, z)) for x, y in pts] for z, pts in secs]
-    if ids: n = len(ids[0]); g.F(ids[0], HUL); g.F(ids[-1][::-1], HUL)
-    for s_ in range(3 if ids else 0):
+    n = len(ids[0])
+    g.F(ids[1], ST); g.F(ids[-1][::-1], HUL)
+    for s_ in range(len(secs) - 1):
         for k in range(n):
-            g.F((ids[s_ + 1][k], ids[s_ + 1][(k + 1) % n], ids[s_][(k + 1) % n], ids[s_][k]), RED if s_ == 2 else HUL)
-    if not model:
-      g.box(0.5, L * 0.84, -B / 2 - 0.03, B / 2 + 0.03, deck - 1.6, deck - 1.2, GD)          # gold stripe
-      s0 = 4.0 if sup_at_stern else L * 0.75
-      g.box(s0, s0 + 12, -B * 0.42, B * 0.42, deck, deck + 17, WH)                        # accommodation
-      for k in range(5): g.box(s0 - 0.05, s0 + 12.05, -B * 0.43, B * 0.43, deck + 2 + k * 3, deck + 3.1 + k * 3, GL)
-      g.box(s0 + 1, s0 + 9, -B / 2 - 1.5, B / 2 + 1.5, deck + 17, deck + 19.5, WH)          # bridge with wings
-      g.box(s0 + 8.9, s0 + 9.05, -B / 2 - 1.4, B / 2 + 1.4, deck + 17.6, deck + 19.0, GL)
-      g.box(s0 + 0.5, s0 + 4.5, -2.5, 2.5, deck + 17, deck + 24, DKk); g.box(s0 + 0.45, s0 + 4.55, -2.55, 2.55, deck + 21, deck + 22.2, GD)
-    rows = int((B * (0.9 if model else 1.0) - 1.5) // 2.5); y0 = -(rows * 2.5) / 2 + 1.25
-    bays = []; x = s0 + 14.5
-    while x + CL < L * 0.84:
+            g.F((ids[s_ + 1][k], ids[s_ + 1][(k + 1) % n], ids[s_][(k + 1) % n], ids[s_][k]), mats[s_])
+    inner = [g.V((x, y, deck + 1.3)) for x, y in outline(0.985, 0.18 * L)]          # bulwark has thickness
+    inl = [g.V((x, y, deck)) for x, y in outline(0.985, 0.18 * L)]
+    for k in range(n):
+        g.F((ids[0][k], ids[0][(k + 1) % n], inner[(k + 1) % n], inner[k]), HUL)
+        g.F((inl[k], inl[(k + 1) % n], inner[(k + 1) % n], inner[k]), HUL)
+    # ---- superstructure (accommodation + bridge) at the stern
+    s0, sl, W_ = 7.0, 14.0, B * 0.74
+    LV, LH = 6, 2.75
+    for k in range(LV):
+        z0 = deck + k * LH; sh = 0.0 if k < 2 else 0.6
+        g.box(s0 + sh, s0 + sl, -W_ / 2, W_ / 2, z0, z0 + LH, WH)
+        g.box(s0 + sh - 0.25, s0 + sl + 0.35, -W_ / 2 - 0.35, W_ / 2 + 0.35, z0 + LH - 0.16, z0 + LH, WH)       # deck edge
+        if k > 0:
+            g.box(s0 + sl - 0.04, s0 + sl + 0.06, -W_ / 2 + 0.6, W_ / 2 - 0.6, z0 + 0.95, z0 + 2.05, GL)          # front windows
+            for sd in (-1, 1):
+                yy = sd * (W_ / 2 + 0.03)
+                g.box(s0 + sh + 0.8, s0 + sl - 0.6, min(yy, yy + sd * 0.06), max(yy, yy + sd * 0.06), z0 + 0.95, z0 + 2.05, GL)
+    zb = deck + LV * LH
+    g.box(s0 + 4.0, s0 + sl + 0.6, -B / 2 - 1.2, B / 2 + 1.2, zb, zb + 3.0, WH)          # bridge with wings
+    g.box(s0 + sl + 0.55, s0 + sl + 0.68, -B / 2 - 1.0, B / 2 + 1.0, zb + 0.9, zb + 2.5, GL)
+    for sd in (-1, 1):
+        g.box(s0 + 4.6, s0 + sl + 0.2, min(sd * (B / 2 + 1.22), sd * (B / 2 + 1.3)), max(sd * (B / 2 + 1.22), sd * (B / 2 + 1.3)),
+              zb + 0.9, zb + 2.5, GL)
+    g.box(s0 + 3.7, s0 + sl + 0.9, -B / 2 - 1.5, B / 2 + 1.5, zb + 3.0, zb + 3.3, WH)     # bridge roof
+    g.box(s0 + 9.0, s0 + 9.3, -0.15, 0.15, zb + 3.3, zb + 11.0, LGR)                   # radar mast
+    g.box(s0 + 8.9, s0 + 9.4, -3.2, 3.2, zb + 8.4, zb + 8.7, LGR)
+    g.box(s0 + 8.7, s0 + 9.6, -1.6, -0.4, zb + 6.0, zb + 6.3, DKk); g.box(s0 + 8.7, s0 + 9.6, 0.6, 2.2, zb + 7.0, zb + 7.25, DKk)
+    g.box(s0 - 5.5, s0 - 0.6, -2.8, 2.8, deck, zb + 2.0, WH)                            # funnel: white, gold band, black top
+    g.box(s0 - 5.55, s0 - 0.55, -2.85, 2.85, zb + 2.0, zb + 5.2, GD)
+    g.box(s0 - 5.55, s0 - 0.55, -2.85, 2.85, zb + 5.2, zb + 6.2, DKk)
+    for sd in (-1, 1):                                                                   # lifeboats on davits
+        cy_ = sd * (W_ / 2 + 1.5)
+        g.blob(s0 + 6.5, cy_, deck + 2 * LH + 1.2, 4.2, 1.3, 1.0, ORG, 0.03)
+        for xx in (s0 + 4.3, s0 + 8.7): g.box(xx - 0.15, xx + 0.15, min(cy_, sd * W_ / 2), max(cy_, sd * W_ / 2), deck + 2 * LH + 1.9, deck + 2 * LH + 2.2, LGR)
+    for xx, yy in ((2.5, -B * 0.3), (2.5, B * 0.3), (L - 9, -B * 0.18), (L - 9, B * 0.18), (L - 14, 0)):   # mooring winches
+        g.box(xx - 1.1, xx + 1.1, yy - 1.4, yy + 1.4, deck, deck + 1.3, GD if xx > L / 2 else LGR)
+    g.box(L - 3.5, L - 3.3, -0.12, 0.12, deck + 1.3, deck + 9.0, LGR)                  # foremast
+    for sd in (-1, 1):                                                                   # breakwater (V)
+        g.beam((L * 0.85, 0.0, deck + 1.6), (L * 0.83, sd * B * 0.45, deck + 1.6), 0.25, 3.2, LGR)
+    # ---- containers: hatch covers, lashing bridges, stacks
+    rows = int((B - 1.5) // 2.5); y0 = -(rows * 2.5) / 2 + 1.25
+    bays = []; x = BAY0
+    while x + CL < L * 0.82:
         bays.append(x + CL / 2); x += CL + 0.9
     for bi, bx in enumerate(bays):
-        if not model: g.box(bx - CL / 2 - 0.2, bx + CL / 2 + 0.2, y0 - 1.3, y0 + rows * 2.5 - 1.2, deck, deck + 0.5, ST)
+        g.box(bx - CL / 2 - 0.25, bx + CL / 2 + 0.25, y0 - 1.35, y0 + rows * 2.5 - 1.15, deck, deck + 0.5, ST)
+        for edge in (-1, 1):                                                             # lashing bridge between bays
+            xe = bx + edge * (CL / 2 + 0.45)
+            for r_ in range(0, rows + 1, 2):
+                yy = y0 - 1.25 + r_ * 2.5
+                g.box(xe - 0.1, xe + 0.1, yy - 0.1, yy + 0.1, deck + 0.5, deck + 0.5 + 2 * CH, LGR)
+            for lv in (1, 2):
+                g.box(xe - 0.35, xe + 0.35, y0 - 1.35, y0 + rows * 2.5 - 1.15, deck + 0.5 + lv * CH - 0.1, deck + 0.5 + lv * CH, LGR)
         for r_ in range(rows):
             cy = y0 + r_ * 2.5
             tmax = rnd.randint(*tiers)
@@ -455,18 +489,19 @@ def ship(name, L, B, deck, bow_dir, ox, oy, sup_at_stern=True, tiers=(2, 6), ski
             for t_ in range(tmax):
                 c = rnd.choice(CCOL); ci = 7 + ['c_white', 'c_grey', 'c_gold', 'c_dark', 'c_teal', 'c_rust', 'c_blue'].index(c)
                 z = deck + 0.5 + t_ * CH
-                g.box(bx - CL / 2, bx + CL / 2, cy - CW / 2, cy + CW / 2, z, z + CH - 0.02, ci)
+                g.box(bx - CL / 2, bx + CL / 2, cy - CW / 2 + 0.03, cy + CW / 2 - 0.03, z, z + CH - 0.03, ci)
     g.xf = None
     return bays, y0, rows
 # ship 1 at the pier (bow out to sea = +y), ship 2 at the quay (bow -x)
 DECK1, DECK2 = 7.0, 6.0
 SHIP1 = dict(L=172.0, B=28.0, ox=W(127, 36)[0], oy=W(127, 36)[1], dir=math.pi / 2)
 SHIP2 = dict(L=138.0, B=22.0, ox=W(296, 18)[0], oy=W(296, 18)[1], dir=math.pi)
-MODEL1 = load_glb(172.0, DECK1 + 0.5)
+MODEL1 = None                     # the generated ship looked rough up close: both ships are built here
 if MODEL1: SHIP1['B'] = MODEL1[3]
-_nb = int((172.0 * 0.84 - ((MODEL1[2] - 12.5) if MODEL1 else 4.0) - 14.5 - CL) // (CL + 0.9)) + 1   # bays on ship 1
+_nb = int((172.0 * 0.82 - BAY0 - CL) // (CL + 0.9)) + 1   # bays on ship 1
 CR1 = [(1, 4), (_nb // 2, 6), (_nb - 2, 3)]   # pier cranes: (bay index, row index) they work on
-CR2 = [(2, 3), (6, 5)]
+_nb2 = int((138.0 * 0.82 - BAY0 - CL) // (CL + 0.9)) + 1
+CR2 = [(1, 3), (_nb2 - 2, 5)]
 rnd_state = rnd.getstate()
 skip1 = {(b, r): 3 for b, r in CR1}; skip2 = {(b, r): 2 for b, r in CR2}
 bays1, y01, rows1 = ship('gd_s3_ship1', SHIP1['L'], SHIP1['B'], DECK1, SHIP1['dir'], SHIP1['ox'], SHIP1['oy'], True, (2, 6), skip1, MODEL1)
@@ -731,6 +766,35 @@ if IN_BLENDER:
         if name == 'water':
             for k_ in ('Specular', 'Specular IOR Level'):
                 if k_ in b.inputs: b.inputs[k_].default_value = 0.7
+        nt = m.node_tree
+        if (name.startswith('c_') or name == 'water') and 'gd_bump' not in nt.nodes:
+            def node(t, **kw):
+                n_ = nt.nodes.new(t)
+                for k_, v_ in kw.items(): setattr(n_, k_, v_)
+                return n_
+            def mth(op, a_, b_=None):
+                n_ = node('ShaderNodeMath', operation=op)
+                for i_, v_ in enumerate((a_, b_)):
+                    if v_ is None: continue
+                    if isinstance(v_, (int, float)): n_.inputs[i_].default_value = v_
+                    else: nt.links.new(v_, n_.inputs[i_])
+                return n_.outputs[0]
+            geo_ = node('ShaderNodeNewGeometry')
+            bump = node('ShaderNodeBump', name='gd_bump')
+            if name == 'water':                      # gentle ripples
+                tex = node('ShaderNodeTexNoise'); tex.inputs['Scale'].default_value = 0.15
+                tex.inputs['Detail'].default_value = 4.0
+                nt.links.new(geo_.outputs['Position'], tex.inputs['Vector'])
+                nt.links.new(tex.outputs['Fac'], bump.inputs['Height'])
+                bump.inputs['Strength'].default_value = 0.25; bump.inputs['Distance'].default_value = 0.6
+            else:                                    # corrugated container walls (vertical ribs every 0.28 m)
+                P = node('ShaderNodeSeparateXYZ'); N = node('ShaderNodeSeparateXYZ')
+                nt.links.new(geo_.outputs['Position'], P.inputs[0]); nt.links.new(geo_.outputs['Normal'], N.inputs[0])
+                rx = mth('MULTIPLY', mth('ABSOLUTE', N.outputs[1]), mth('SINE', mth('MULTIPLY', P.outputs[0], 22.4)))
+                ry = mth('MULTIPLY', mth('ABSOLUTE', N.outputs[0]), mth('SINE', mth('MULTIPLY', P.outputs[1], 22.4)))
+                nt.links.new(mth('ADD', rx, ry), bump.inputs['Height'])
+                bump.inputs['Strength'].default_value = 0.45; bump.inputs['Distance'].default_value = 0.05
+            nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
         return m
     c3 = bpy.data.collections.new('GD_s3')
     gr = bpy.data.objects.get('ground') or next((o for o in bpy.data.objects if o.type == 'MESH' and o.data.materials and
@@ -781,7 +845,9 @@ if IN_BLENDER:
         if g.name in rt_names: continue
         me = bpy.data.meshes.new(g.name); me.from_pydata(g.v, [], g.f)
         for mn in g.mats: me.materials.append(mat(mn))
-        me.polygons.foreach_set('material_index', g.m); me.update()
+        me.polygons.foreach_set('material_index', g.m)
+        if g.name == 'gd_s3_water': me.polygons.foreach_set('use_smooth', [True] * len(g.f))
+        me.update()
         ob = bpy.data.objects.new(g.name, me); c3.objects.link(ob); nobj += 1
         if not an: continue
         L_ = an['loc']
