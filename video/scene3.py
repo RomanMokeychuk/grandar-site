@@ -888,30 +888,33 @@ if IN_BLENDER:
                 if vi not in vmap: vmap[vi] = len(VV); VV.append(tuple(xf_ @ src.vertices[vi].co))
                 ff.append(vmap[vi])
             FF.append(ff); loops_ += list(range(pl_.loop_start, pl_.loop_start + pl_.loop_total))
-        base_me = bpy.data.meshes.new('gd_container40'); base_me.from_pydata(VV, [], FF)
-        for m_ in src.materials: base_me.materials.append(m_)
-        mi = [0] * len(src.polygons); src.polygons.foreach_get('material_index', mi)
-        base_me.polygons.foreach_set('material_index', [mi[f] for f in keep])
-        PROP = {'FLOAT': 'value', 'INT': 'value', 'BOOLEAN': 'value', 'INT8': 'value', 'FLOAT_VECTOR': 'vector',
-                'FLOAT2': 'vector', 'FLOAT_COLOR': 'color', 'BYTE_COLOR': 'color'}
-        WID = {'value': 1, 'vector': 3, 'color': 4}
-        inv_v = sorted(vmap, key=vmap.get)
-        for at in src.attributes:                     # carry the paint (Col, metal, rough, ...) over to the copy
-            if at.name.startswith('.') or at.name in ('position', 'material_index', 'sharp_face') or at.data_type not in PROP: continue
-            if at.domain not in ('FACE', 'POINT', 'CORNER'): continue
-            pr = PROP[at.data_type]; w = WID[pr] if at.data_type != 'FLOAT2' else 2
-            arr = [0.0 if at.data_type not in ('INT', 'BOOLEAN', 'INT8') else 0] * (len(at.data) * w)
-            if at.data_type == 'BOOLEAN': arr = [False] * len(at.data)
-            at.data.foreach_get(pr, arr)
-            idx = keep if at.domain == 'FACE' else inv_v if at.domain == 'POINT' else loops_
-            out = [arr[i * w + k] for i in idx for k in range(w)]
-            na = base_me.attributes.get(at.name) or base_me.attributes.new(at.name, at.data_type, at.domain)
-            na.data.foreach_set(pr, out)
-        base_me.update()
+        def make_cont_mesh(nm_):
+            me0 = bpy.data.meshes.new(nm_); me0.from_pydata(VV, [], FF)
+            for m_ in src.materials: me0.materials.append(m_)
+            mi = [0] * len(src.polygons); src.polygons.foreach_get('material_index', mi)
+            me0.polygons.foreach_set('material_index', [mi[f] for f in keep])
+            PROP = {'FLOAT': 'value', 'INT': 'value', 'BOOLEAN': 'value', 'INT8': 'value', 'FLOAT_VECTOR': 'vector',
+                    'FLOAT2': 'vector', 'FLOAT_COLOR': 'color', 'BYTE_COLOR': 'color'}
+            WID = {'value': 1, 'vector': 3, 'color': 4}
+            inv_v = sorted(vmap, key=vmap.get)
+            for at in src.attributes:                     # carry the paint (Col, metal, rough, ...) over to the copy
+                if at.name.startswith('.') or at.name in ('position', 'material_index', 'sharp_face') or at.data_type not in PROP: continue
+                if at.domain not in ('FACE', 'POINT', 'CORNER'): continue
+                pr = PROP[at.data_type]; w = WID[pr] if at.data_type != 'FLOAT2' else 2
+                arr = [0.0 if at.data_type not in ('INT', 'BOOLEAN', 'INT8') else 0] * (len(at.data) * w)
+                if at.data_type == 'BOOLEAN': arr = [False] * len(at.data)
+                at.data.foreach_get(pr, arr)
+                idx = keep if at.domain == 'FACE' else inv_v if at.domain == 'POINT' else loops_
+                out = [arr[i * w + k] for i in idx for k in range(w)]
+                na = me0.attributes.get(at.name) or me0.attributes.new(at.name, at.data_type, at.domain)
+                na.data.foreach_set(pr, out)
+            me0.update()
+            return me0
+        base_me = make_cont_mesh('gd_container40')
         Lm, Wm, Hm = (hi[ax] - lo[ax]), (hi[1 - ax] - lo[1 - ax]), (hi[2] - lo[2])
         frame = p.matrix_world @ c0.inverted() @ rz.inverted()          # world matrix of the container in the scene-1 truck
         decals = [o for o in fleet[p.get('gd_fleet')] if ('_logo' in o.name or '_decal' in o.name)] if p.get('gd_fleet') is not None else []
-        decals = [o for o in decals if (frame.inverted() @ o.matrix_world.translation).length < 8.0]
+        decals = []          # no lettering on the port containers
         CONT = {'scale': (CL / Lm, CW / Wm, CH / Hm), 'var': {}}; CCOLOR = {}
         PAINT_ATTRS = set()
         for m_ in p.data.materials:
@@ -921,7 +924,7 @@ if IN_BLENDER:
         print('[grandar] paint attributes:', sorted(PAINT_ATTRS), 'part properties:', list(p.keys()))
         for cn in ['c_gold', 'c_white', 'c_grey', 'c_dark', 'c_teal', 'c_rust', 'c_blue']:
             col_ = bpy.data.collections.new('GD_cont_' + cn)
-            me_ = base_me if cn == 'c_gold' else base_me.copy()
+            me_ = base_me if cn == 'c_gold' else make_cont_mesh('gd_container40_' + cn)   # own data (no shared arrays)
             ca = me_.attributes.get('Col')
             if cn != 'c_gold' and ca is not None and ca.data_type in ('FLOAT_COLOR', 'BYTE_COLOR'):
                 rgb_ = MAT[cn][0]; arr = [0.0] * (4 * len(ca.data)); ca.data.foreach_get('color', arr)
