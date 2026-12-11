@@ -972,14 +972,14 @@ if IN_BLENDER:
         print('[grandar] paint attributes:', sorted(PAINT_ATTRS), 'part properties:', list(p.keys()))
         for cn in ['c_gold', 'c_white', 'c_grey', 'c_dark', 'c_teal', 'c_rust', 'c_blue']:
             col_ = bpy.data.collections.new('GD_cont_' + cn)
-            me_ = base_me if cn == 'c_gold' else make_cont_mesh('gd_container40_' + cn)   # own data (no shared arrays)
+            me_ = make_cont_mesh('gd_container40_' + cn)   # own data (no shared arrays)
             ca = me_.attributes.get('Col')
-            if cn != 'c_gold' and ca is not None and ca.data_type in ('FLOAT_COLOR', 'BYTE_COLOR'):
+            if ca is not None and ca.data_type in ('FLOAT_COLOR', 'BYTE_COLOR'):
                 rgb_ = MAT[cn][0]; arr = [0.0] * (4 * len(ca.data)); ca.data.foreach_get('color', arr)
                 lum = [0.3 * arr[i] + 0.59 * arr[i + 1] + 0.11 * arr[i + 2] for i in range(0, len(arr), 4)]
                 ref = sorted(lum)[int(len(lum) * 0.7)] or 1.0          # the main body colour
                 for j, l_ in enumerate(lum):
-                    k_ = 0.8 + 0.2 * min(1.2, l_ / ref)          # keep the shading soft (no grey stripes)
+                    k_ = 0.93 + 0.07 * min(1.0, l_ / ref)        # one colour per container: overlapping inner faces can't flicker grey
                     arr[4 * j:4 * j + 3] = [min(1.0, c_ * k_) for c_ in rgb_]
                 ca.data.foreach_set('color', arr)
             ob_ = bpy.data.objects.new('gd_container_' + cn, me_); col_.objects.link(ob_)
