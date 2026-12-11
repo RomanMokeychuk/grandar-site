@@ -1,7 +1,7 @@
 # STEP 4 of the yard upgrade: 3 flagpoles with GRANDAR-colour flags in front of the office (left of the stairs)
 # and slim modern LED street lights along the yard edge, the staff parking and the office side.
 # New objects: "gd_flags", "gd_lamps" (delete them to remove). Run again = rebuilt.
-FLAGS = [(284.6, 31.3, 'gold'), (286.6, 31.3, 'logo'), (288.6, 31.3, 'grey')]   # middle flag: logo if found
+FLAGS = [(284.6, 31.3, 'logo'), (286.6, 31.3, 'logo'), (288.6, 31.3, 'logo')]   # white flags with the GD mark only (no name)
 LAMPS = [  # (x, y, arm direction deg: 90 = towards the warehouse, -90 = towards the road)
     (252.0, -8.3, 90), (266.0, -8.3, 90), (280.0, -8.3, 90),      # front edge of the yard
     (293.6, 27.6, -90), (299.0, 27.0, -90),                        # staff parking
@@ -40,6 +40,7 @@ def box(bm, c, size, slot, M=Matrix()):
 logo = next((im for im in bpy.data.images if 'logo' in im.name.lower() and im.size[0] > 0), None)
 bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap')
 H, FW, FH = 9.0, 2.1, 1.4                       # pole height, flag width / height
+MARK_W = 1.05                                   # GD mark width / logo image height (raise if the mark is cut, lower if letters show)
 SL = {'gold': 2, 'grey': 3, 'logo': 4 if logo else 2}
 for i, (x, y, kind) in enumerate(FLAGS):
     cyl(bm, Vector((x, y, 0)), Vector((x, y, 0.08)), 0.22, 0.22, 1)                  # base plate
@@ -60,15 +61,25 @@ me.materials.append(mat('GD_pole', (0.75, 0.76, 0.78), 0.25, 1.0))
 me.materials.append(mat('GD_pole_base', (0.05, 0.05, 0.055), 0.5, 0.3))
 me.materials.append(mat('GD_flag_gold', (0.78, 0.55, 0.12), 0.7))
 me.materials.append(mat('GD_flag_grey', (0.32, 0.34, 0.36), 0.7))
-if logo:                                          # white flag with the company logo printed on it
+if logo:                                          # white flag with only the GD mark (the left, square part of the logo image)
     m = mat('GD_flag_logo', (1, 1, 1), 0.7)
     nt = m.node_tree; b = next(nd for nd in nt.nodes if nd.type == 'BSDF_PRINCIPLED')
+    for nd in [n for n in nt.nodes if n.type not in ('BSDF_PRINCIPLED', 'OUTPUT_MATERIAL')]: nt.nodes.remove(nd)
+    w, h = logo.size; mw = min(1.0, h / w * MARK_W)  # width of the mark in image coordinates
+    sh = 0.7; sw = sh * FH / FW                       # mark takes 70 % of the flag height, kept square
+    u0 = 0.5 - sw / 2; v0 = (1 - sh) / 2
+    uvn = nt.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'UVMap'
+    mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (mw / sw, 1 / sh, 1); mp.inputs['Location'].default_value = (-u0 * mw / sw, -v0 / sh, 0)
     tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = logo; tx.extension = 'CLIP'
-    mp = nt.nodes.new('ShaderNodeMapping'); uvn = nt.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'UVMap'
-    mp.inputs['Scale'].default_value = (1.25, 1.9, 1); mp.inputs['Location'].default_value = (-0.12, -0.45, 0)
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    lt = nt.nodes.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; lt.inputs[1].default_value = mw   # cut the name off
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
     mix = nt.nodes.new('ShaderNodeMixRGB'); mix.inputs['Color1'].default_value = (0.95, 0.95, 0.93, 1)
     nt.links.new(uvn.outputs['UV'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], tx.inputs['Vector'])
-    nt.links.new(tx.outputs['Alpha'], mix.inputs['Fac']); nt.links.new(tx.outputs['Color'], mix.inputs['Color2'])
+    nt.links.new(mp.outputs['Vector'], sep.inputs['Vector']); nt.links.new(sep.outputs['X'], lt.inputs[0])
+    nt.links.new(tx.outputs['Alpha'], mul.inputs[0]); nt.links.new(lt.outputs['Value'], mul.inputs[1])
+    nt.links.new(mul.outputs['Value'], mix.inputs['Fac']); nt.links.new(tx.outputs['Color'], mix.inputs['Color2'])
     nt.links.new(mix.outputs['Color'], b.inputs['Base Color'])
     me.materials.append(m)
 ob = bpy.data.objects.new('gd_flags', me); col.objects.link(ob)
