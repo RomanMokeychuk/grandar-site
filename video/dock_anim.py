@@ -292,7 +292,7 @@ TRUCK = 'F4'          # truck name from shema.png
 DOCK_N = 12           # dock R12
 CFG['L_TR'] = 9.0     # tent trailer: kingpin -> middle of the (moved back) axle group, metres
 CFG['DOCK'] = (217.0 + 6.2 * (DOCK_N - 1), 21.5)
-SPEED = 1.35          # whole animation this many times faster than real life (1.0 = real speed)
+SPEED = 1.6           # whole animation this many times faster than real life (1.0 = real speed)
 PARK_S = 2.0          # seconds the truck stands at the dock before pulling out
 RENDER_FPS = 25
 import bpy, math, bmesh
