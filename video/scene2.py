@@ -14,7 +14,8 @@ FLOORS = 4                     # office floors (ground + upper)
 CAM_MORE_DOWN = 15.0           # degrees: scene-2 camera looks this much more downwards than the scene-1 camera
 CONV = (226.0, 250.0, 43.0)    # conveyor x from, x to, y
 N_BOXES = 12
-BOX_SPEED = 0.7                # m/s (adjusted a little so the loop is seamless)
+BOX_SPEED = 0.7                # m/s in real life (adjusted a little so the loop is seamless)
+SPEED = 2.0                    # same speed-up as scene 1 (dock_anim SPEED)
 LANE_Y = 45.0                  # forklift home (y) on the open floor in front of the racks
 GAPS = (236.0, 258.0)          # cross-aisles through the rack rows (x centres), the forklift uses the 2nd one
 ROWS = ((52.5, 2), (59.5, 2), (66.9, 1))   # rack rows near the back wall: centre y, 2 = back-to-back, 1 = single
@@ -358,7 +359,7 @@ ob = bpy.data.objects.new('gd_office', me); c2.objects.link(ob)
 CART = [mat('GD_carton_1', (0.62, 0.42, 0.22), 0.8), mat('GD_carton_2', (0.7, 0.5, 0.28), 0.8),
         mat('GD_carton_3', (0.55, 0.37, 0.19), 0.8), mat('GD_carton_white', (0.85, 0.85, 0.83), 0.7)]
 L = X1 - X0; gap = L / N_BOXES
-m_ = max(1, round(BOX_SPEED * T / gap)); v = m_ * gap / T
+m_ = max(1, round(BOX_SPEED * SPEED * T / gap)); v = m_ * gap / T
 def anim(ob, path, idx, vals):
     if not ob.animation_data: ob.animation_data_create()
     act = ob.animation_data.action or bpy.data.actions.new(ob.name + '_act'); ob.animation_data.action = act
@@ -436,10 +437,10 @@ def half(pick, home, mode, slot):
         mid = [('lift', SZ - 0.13, 'R'), ('move', (SX, fy), 'R'), ('lift', SZ + 0.17, 'T'), ('move', (ax, ay), 'C'),
                ('lift', 0.12, 'C')]
     return go + mid + back + [('wait', 0.0, rest)]
-def dur(op, st):
-    if op[0] == 'move': return 0.7 + math.hypot(op[1][0] - st['x'], op[1][1] - st['y']) / 1.4
-    if op[0] == 'turnby': return 1.0 + abs(op[1]) / 90.0
-    if op[0] == 'lift': return 0.4 + abs(op[1] - st['z']) / 0.6
+def dur(op, st):                                # real-life seconds, played SPEED times faster like scene 1
+    if op[0] == 'move': return (0.7 + math.hypot(op[1][0] - st['x'], op[1][1] - st['y']) / 1.4) / SPEED
+    if op[0] == 'turnby': return (1.0 + abs(op[1]) / 90.0) / SPEED
+    if op[0] == 'lift': return (0.4 + abs(op[1] - st['z']) / 0.6) / SPEED
     return 0.0
 def ease(u): return u * u * (3 - 2 * u)
 for n_, (hx, hy, mode, slot, phase) in enumerate(FORKLIFTS):
