@@ -9,8 +9,9 @@
 # (used for an offline preview).
 TRANS_S = 3.0            # seconds of the flight (fast, like a scroll)
 RISE = 520.0             # how high the camera climbs in the middle of the flight (m)
-DIST3 = 460.0            # scene-3 camera distance to the port (bigger = more of the port in the picture)
-PT_OFF = (100.0, 30.0)   # what the scene-3 camera looks at, from the coast corner (x along the coast, y out to sea +)
+DIST3 = 490.0            # scene-3 camera distance to the port (bigger = more of the port in the picture)
+MORE_DOWN3 = 12.0        # degrees: the port camera looks this much more from above than the warehouse camera
+PT_OFF = (115.0, 0.0)   # what the scene-3 camera looks at, from the coast corner (x along the coast, y out to sea +)
 SEED = 7
 import math, random
 try:
@@ -641,19 +642,23 @@ def turn_port():
             if 'trl' in an: an['trl'] = [r_ + math.pi for r_ in an['trl']]
 turn_port()
 # ---------------------------------------------------------------- cameras
-def cam_at(tx, ty, tz, d):
-    fx, fy, fz = FH[0] * math.cos(PITCH), FH[1] * math.cos(PITCH), -math.sin(PITCH)
+PITCH3 = PITCH + math.radians(MORE_DOWN3)
+def cam_at(tx, ty, tz, d, pitch=None):
+    pitch = PITCH3 if pitch is None else pitch
+    fx, fy, fz = FH[0] * math.cos(pitch), FH[1] * math.cos(pitch), -math.sin(pitch)
     return (tx - fx * d, ty - fy * d, tz - fz * d)
 CAM3 = cam_at(PT[0], PT[1], 0.0, DIST3)
 def ss5(u): return u * u * (3 - 2 * u)
-TRANS_CAM = []
+TRANS_CAM = []; TRANS_PITCH = []
 for fr in range(NT):
     e = ss5(fr / (NT - 1))
     tx = S2T[0] + (PT[0] - S2T[0]) * e; ty = S2T[1] + (PT[1] - S2T[1]) * e; tz = S2T[2] * (1 - e)
     d = D2 + (DIST3 - D2) * e + RISE * math.sin(math.pi * e) ** 1.2
-    TRANS_CAM.append(cam_at(tx, ty, tz, d))
-def footprint(C, margin):
-    fx, fy, fz = FH[0] * math.cos(PITCH), FH[1] * math.cos(PITCH), -math.sin(PITCH)
+    pe = PITCH + (PITCH3 - PITCH) * e; TRANS_PITCH.append(pe)
+    TRANS_CAM.append(cam_at(tx, ty, tz, d, pe))
+def footprint(C, margin, pitch=None):
+    pitch = PITCH3 if pitch is None else pitch
+    fx, fy, fz = FH[0] * math.cos(pitch), FH[1] * math.cos(pitch), -math.sin(pitch)
     f = (fx, fy, fz); r = cross(f, (0, 0, 1)); rn = math.sqrt(sum(c * c for c in r)); r = tuple(c / rn for c in r); u = cross(r, f)
     th = math.tan(HFOV / 2); q = []
     for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
@@ -1103,7 +1108,7 @@ if IN_BLENDER:
     # cameras
     cam3 = bpy.data.objects.new('cam3', cam2.data.copy()); c3.objects.link(cam3)
     cam3.data.clip_start, cam3.data.clip_end = 1.0, 12000.0
-    cam3.rotation_euler = cam2.rotation_euler; cam3.location = CAM3
+    cam3.rotation_euler = cam2.rotation_euler; cam3.rotation_euler.x -= PITCH3 - PITCH; cam3.location = CAM3
     for k_, (nm, locs, rots, trl) in enumerate(ROADTRUCKS if TMPL else []):
         semi, f_, tr0, rest = TMPL[k_ % len(TMPL)]
         h0 = tr0.matrix_world.to_euler().z
@@ -1129,6 +1134,8 @@ if IN_BLENDER:
     camt.data.clip_start, camt.data.clip_end = 0.5, 12000.0
     camt.rotation_euler = cam2.rotation_euler
     for i in range(3): keys(camt, 'location', i, [p[i] for p in TRANS_CAM])
+    camt.rotation_mode = 'XYZ'
+    keys(camt, 'rotation_euler', 0, [cam2.rotation_euler.x - (pe - PITCH) for pe in TRANS_PITCH])
     # scene 3 = scene 1 objects (far away, out of the picture) + the port; frames NT .. NT+LP-1 so it starts where the flight ends
     win.scene = s1; bpy.ops.scene.new(type='LINK_COPY'); s3 = win.scene; s3.name = S3N
     s3.collection.children.link(c3); s3.camera = cam3
