@@ -283,6 +283,7 @@ def schedule(dock, reefer, visible, log=print):
     log('[grandar] reefer time offset %d frames, closest approach between the trucks %.1f m' % (best[1], best[0]))
     return best[1]
 
+
 # ===================================================================== Blender part: one truck docks, loops seamlessly
 # TRUCK comes in by the left driveway, drives along the docks past its dock, stops, backs in (the semi-trailer swings
 # like a real one, the front wheels steer), stays, pulls out and leaves by the right driveway. Then the next one comes.
@@ -291,7 +292,9 @@ TRUCK = 'F4'          # truck name from shema.png
 DOCK_N = 12           # dock R12
 CFG['L_TR'] = 9.0     # tent trailer: kingpin -> middle of the (moved back) axle group, metres
 CFG['DOCK'] = (217.0 + 6.2 * (DOCK_N - 1), 21.5)
-P = 925               # loop length: 37 s at 25 fps (render frames 1-925)
+SPEED = 1.35          # whole animation this many times faster than real life (1.0 = real speed)
+PARK_S = 2.0          # seconds the truck stands at the dock before pulling out
+RENDER_FPS = 25
 import bpy, math, bmesh
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
@@ -304,7 +307,8 @@ def xmap(x):    # layout change made by reshape.py (shorter warehouse, wider off
     return x if x <= O1 else (O1 + (x - O1) * S_ if x <= O2 else x + P_)
 CFG['DOWN_X'] = xmap(322.0)                           # exit driveway
 CFG['DOCK'] = (xmap(CFG['DOCK'][0]), CFG['DOCK'][1])  # the dock moved with the warehouse
-sc.render.fps = FPS; sc.frame_start, sc.frame_end = 1, P
+sc.render.fps = RENDER_FPS
+FPS = RENDER_FPS / SPEED                               # planner steps: faster playback
 
 sc.frame_set(1); mw = cam.matrix_world.copy()          # camera holds still
 if cam.animation_data: cam.animation_data_clear()
@@ -330,13 +334,13 @@ def visible(p, margin=0.0):      # the truck body itself is in the picture
                     if d > 0 and -margin < u < 1 + margin and -margin < v < 1 + margin: return True
     return False
 
-for k in (1.0, 1.15, 1.3, 1.45):
-    A, S, Rv, D = dock_cycle(visible, k)
-    moving = len(A) + len(S) + len(Rv) + len(D)
-    if moving + 40 <= P: break
-park = max(0, P - moving)
+A, S, Rv, D = dock_cycle(visible, 1.0); k = SPEED
+moving = len(A) + len(S) + len(Rv) + len(D)
+park = int(PARK_S * RENDER_FPS)
+P = moving + park                                      # loop length follows the (faster) motion
+sc.frame_start, sc.frame_end = 1, P
 track = (A + S + Rv + hold(Rv[-1], park) + D)[:P]
-print('[grandar] arrive %.1fs, back in %.1fs, at the dock %.1fs, leave %.1fs (speed x%.2f)' % (len(A) / FPS, len(Rv) / FPS, park / FPS, len(D) / FPS, k))
+print('[grandar] arrive %.1fs, back in %.1fs, at the dock %.1fs, leave %.1fs (speed x%.2f)' % (len(A) / RENDER_FPS, len(Rv) / RENDER_FPS, park / RENDER_FPS, len(D) / RENDER_FPS, k))
 
 # collision check against the parked trucks
 others = {}
@@ -415,4 +419,4 @@ for o in [TR, TL] + LOGOS + WHEELS:
             for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
 sc.frame_set(1)
 bpy.ops.wm.save_mainfile()
-print('[grandar] %s docking loop ready: %d frames (%.0f s), saved' % (TRUCK, P, P / FPS))
+print('[grandar] %s docking loop ready: %d frames (%.0f s) - in Colab set FRAMES = \'1-%d\'; saved' % (TRUCK, P, P / RENDER_FPS, P))
