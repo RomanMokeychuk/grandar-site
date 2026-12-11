@@ -52,12 +52,12 @@ def timing(path, vcap, v0, v1, acc=2.0, dec=2.6, alat=3.0):
     for i in range(n - 2, -1, -1): v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 2 * dec * ds[i + 1]))
     t = [0.0]
     for i in range(1, n): t.append(t[-1] + ds[i] / max(0.15, (v[i] + v[i - 1]) / 2))
-    idx = []; j = 0; f = 0
+    idx = []; j = 0; f = 0                    # fractional path positions: smooth even at walking speed
     while True:
         tt = f / FPS
         while j < n - 1 and t[j + 1] <= tt: j += 1
-        idx.append(j)
-        if j >= n - 1: break
+        if j >= n - 1: idx.append(float(n - 1)); break
+        idx.append(j + (tt - t[j]) / max(1e-9, t[j + 1] - t[j]))
         f += 1
     return idx
 
@@ -67,7 +67,8 @@ def trailer_follow(poses, th0):
     ax = (poses[0][0] - L * math.cos(th0), poses[0][1] - L * math.sin(th0)); out = []
     for x, y in poses:
         dx, dy = x - ax[0], y - ax[1]; d = math.hypot(dx, dy) or 1e-6
-        ax = (x - dx / d * L, y - dy / d * L); out.append(math.atan2(dy, dx))
+        ax = (x - dx / d * L, y - dy / d * L)
+        a = math.atan2(dy, dx); out.append(unwrap_to(a, out[-1]) if out else a)
     return out
 
 def unwrap_to(a, ref):
@@ -77,13 +78,16 @@ def unwrap_to(a, ref):
 
 def poses_on(path, idx, th_tr, direction=1, s_off=0.0):
     """frame list of dicts: tractor x,y,h; trailer h; steer; wheel spin."""
-    out = []; s_acc = s_off; prev = None
-    for k, i in enumerate(idx):
-        x, y, h, kap = path[i]
+    out = []; s_acc = s_off; prev = None; n = len(path)
+    for k, fi in enumerate(idx):
+        i = int(fi); w = fi - i; j = min(i + 1, n - 1)
+        x = path[i][0] + (path[j][0] - path[i][0]) * w; y = path[i][1] + (path[j][1] - path[i][1]) * w
+        h = path[i][2] + (path[j][2] - path[i][2]) * w; kap = path[i][3]
         if prev is not None: s_acc += direction * math.hypot(x - prev[0], y - prev[1])
         prev = (x, y)
         st = max(-0.6, min(0.6, math.atan(WHEELBASE * kap)))
-        out.append({'x': x, 'y': y, 'h': h, 't': unwrap_to(th_tr[i], h), 'st': st, 'sp': -s_acc / R_WHEEL})
+        tt_ = th_tr[i] + (th_tr[j] - th_tr[i]) * w
+        out.append({'x': x, 'y': y, 'h': h, 't': unwrap_to(tt_, h), 'st': st, 'sp': -s_acc / R_WHEEL})
     return out
 
 def hold(p, n):
@@ -135,8 +139,9 @@ def dock_cycle(visible, k=1.0):
     rpath = [(p[0], p[1], p[2], 0.0) for p in rv]
     idx = timing(rpath, 3.6, 0.0, 0.0, acc=1.2, dec=1.4)
     Rv = []; s_acc = -A[-1]['sp'] * R_WHEEL
-    for n, i in enumerate(idx):
-        x, y, th, tt, _ = rv[i]
+    for n, fi in enumerate(idx):
+        i = int(fi); w = fi - i; i2 = min(i + 1, len(rv) - 1)
+        x, y, th, tt = [rv[i][q] + (rv[i2][q] - rv[i][q]) * w for q in range(4)]
         j = max(1, i)
         dth = rv[j][2] - rv[j - 1][2]; ds = rv[j][4] or -1e-6
         st = max(-0.6, min(0.6, math.atan(WHEELBASE * dth / ds)))
