@@ -1,0 +1,87 @@
+# Clipped hedges (like boxwood / privet in front of modern offices) + 2 topiary balls in graphite planters
+# at the foot of the entrance stairs. Replaces the old trees and lawn (gd_trees_1 / gd_lawn_1 are removed).
+#  - low hedge along the front of the entrance landing, right of the stairs
+#  - hedge along the office side wall
+# New object: "gd_hedges" (delete it to remove). Run again = rebuilt.
+SEED = 5
+import bpy, bmesh, math, random
+from mathutils import Vector, Matrix
+sc = bpy.context.scene
+assert sc.get('gd_xmap'), 'expects the reshaped layout (reshape.py)'
+for nm in ('gd_hedges', 'gd_trees_1', 'gd_lawn_1'):
+    o = bpy.data.objects.get(nm)
+    if o: bpy.data.objects.remove(o)
+rnd = random.Random(SEED)
+HEDGES = [  # (x0, x1, y0, y1, height)
+    (295.6, 305.3, 32.62, 33.36, 0.85),     # in front of the landing, right of the stairs
+    (306.2, 307.05, 33.7, 46.0, 1.1),       # along the office side wall
+]
+BALLS = [(290.55, 30.75), (295.2, 30.75)]   # planters at the foot of the stairs
+bm = bmesh.new()
+def rounded_box(cx, cy, z0, sx, sy, sz, r, slot, cuts=6, jitter=0.018):
+    """subdivided cube pushed into a rounded box, with a little leafy unevenness"""
+    res = bmesh.ops.create_cube(bm, size=1.0)
+    vs = res['verts']; es = list({e for v in vs for e in v.link_edges})
+    sub = bmesh.ops.subdivide_edges(bm, edges=es, cuts=cuts, use_grid_fill=True)
+    allv = set(vs) | {e for e in sub['geom'] if isinstance(e, bmesh.types.BMVert)}
+    faces = {f for v in allv for f in v.link_faces}
+    allv = {v for f in faces for v in f.verts}
+    hx, hy, hz = sx / 2, sy / 2, sz / 2
+    core = Vector((max(0, hx - r), max(0, hy - r), max(0, hz - r)))
+    for v in allv:
+        q = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz))
+        c = Vector((max(-core.x, min(core.x, q.x)), max(-core.y, min(core.y, q.y)), max(-core.z, min(core.z, q.z))))
+        d = q - c
+        n = d.normalized() if d.length > 1e-6 else Vector((0, 0, 1))
+        p = c + n * (r + rnd.uniform(-jitter, jitter))
+        v.co = Vector((cx, cy, z0 + hz)) + p
+    for f in faces: f.material_index = slot
+def hedge(x0, x1, y0, y1, h):
+    along_x = (x1 - x0) >= (y1 - y0)
+    L = (x1 - x0) if along_x else (y1 - y0); W = (y1 - y0) if along_x else (x1 - x0)
+    n = max(1, round(L / 1.25)); step = L / n
+    for i in range(n):                       # trimmed modules, slightly overlapping, tiny height variation
+        c = (x0 if along_x else y0) + step * (i + 0.5)
+        hh = h * rnd.uniform(0.97, 1.03)
+        if along_x: rounded_box(c, (y0 + y1) / 2, 0.0, step + 0.12, W, hh, 0.16, 0)
+        else:       rounded_box((x0 + x1) / 2, c, 0.0, W, step + 0.12, hh, 0.16, 0)
+def planter_ball(x, y):
+    rounded_box(x, y, 0.0, 0.85, 0.85, 0.55, 0.03, 1, cuts=1, jitter=0.0)            # graphite planter
+    rounded_box(x, y, 0.5, 0.72, 0.72, 0.06, 0.01, 2, cuts=1, jitter=0.0)            # soil
+    res = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.5, matrix=Matrix.Translation((x, y, 1.02)))
+    for v in res['verts']:
+        d = v.co - Vector((x, y, 1.02)); v.co = Vector((x, y, 1.02)) + d * (1 + rnd.uniform(-0.03, 0.03))
+    for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = 0
+for hdg in HEDGES: hedge(*hdg)
+for x, y in BALLS: planter_ball(x, y)
+me = bpy.data.meshes.new('gd_hedges'); bm.to_mesh(me); bm.free()
+for p in me.polygons: p.use_smooth = p.material_index == 0
+def hedge_mat():                             # leafy look: noise-driven colour + bump
+    m = bpy.data.materials.get('GD_hedge') or bpy.data.materials.new('GD_hedge'); m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); b = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise')
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); bump = nt.nodes.new('ShaderNodeBump')
+    nz.inputs['Scale'].default_value = 28.0; nz.inputs['Detail'].default_value = 8.0
+    ramp.color_ramp.elements[0].color = (0.012, 0.045, 0.01, 1); ramp.color_ramp.elements[1].color = (0.07, 0.19, 0.035, 1)
+    bump.inputs['Strength'].default_value = 0.6; bump.inputs['Distance'].default_value = 0.05
+    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    nt.links.new(nz.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
+    b.inputs['Roughness'].default_value = 0.8
+    nt.links.new(b.outputs['BSDF'], out.inputs['Surface'])
+    return m
+def mat(name, rgb, rough, metal=0.0):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name); m.use_nodes = True
+    b = next(nd for nd in m.node_tree.nodes if nd.type == 'BSDF_PRINCIPLED')
+    b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Roughness'].default_value = rough
+    b.inputs['Metallic'].default_value = metal
+    return m
+me.materials.append(hedge_mat())
+me.materials.append(mat('GD_planter', (0.035, 0.037, 0.04), 0.45, 0.3))
+me.materials.append(mat('GD_soil', (0.05, 0.03, 0.02), 0.95))
+g = next((o for o in bpy.data.objects if o.type == 'MESH' and o.data.name.split('.')[0] == 'mesh_0'), None)
+col = g.users_collection[0] if g and g.users_collection else sc.collection
+ob = bpy.data.objects.new('gd_hedges', me); col.objects.link(ob)
+bpy.ops.wm.save_mainfile()
+print('[grandar] clipped hedges: %d rows + %d topiary balls in planters; saved' % (len(HEDGES), len(BALLS)))
