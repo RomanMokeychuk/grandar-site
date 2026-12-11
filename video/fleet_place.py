@@ -1,5 +1,5 @@
 # Puts the trucks F1..F8 at the docks R1..R16 (see shema.png). Edit SCHEME and run again; the file is saved.
-SCHEME = {'F3': 'R2', 'F2': 'R4', 'F7': 'R5', 'F5': 'R8', 'F1': 'R9', 'F6': 'R11', 'F4': 'R13', 'F8': 'P5'}   # truck: dock R.. or yard spot P..
+SCHEME = {'F3': 'R2', 'F2': 'R4', 'F7': 'R5', 'F1': 'R9', 'F6': 'R11', 'F4': 'R13', 'F8': 'P5'}   # truck: dock R.. or yard spot P..
 YARD = {1: 210.0, 2: 228.0, 3: 246.0, 4: 264.0, 5: 282.0, 6: 300.0}   # yard spots P1..P6 (tractor x), row at y = -1, facing the exit
 import bpy, math
 def dock_x(n): return 217.0 + 6.2 * (n - 1)
