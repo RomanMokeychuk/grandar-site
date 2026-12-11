@@ -52,6 +52,11 @@ for o in list(bpy.data.objects):
     except Exception: pass
     total += len(hide_v)
     print('[grandar] %s: hid %d tree vertices' % (o.name, len(hide_v)))
+for o in bpy.data.objects:                     # any separate object that is the size of a standing person
+    if o.type == 'MESH' and not o.get('gd_fleet') and not o.hide_render:
+        d = o.dimensions
+        if max(d.x, d.y) < 1.2 and 1.3 < d.z < 2.3:
+            o.hide_render = True; o.hide_viewport = True; print('[grandar] hid figure:', o.name)
 for o in bpy.data.objects:                     # every figure of a person (old site figures and the box-made workers)
     p = o
     while p:
