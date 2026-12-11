@@ -1,5 +1,5 @@
-# STEP 1 of the yard upgrade: two lawns with a concrete curb - the empty corner right of the office front and an
-# island inside the curved walkway - with 4 neat low-poly round trees (3 + 1). Clear of the truck route and of the
+# STEP 1 of the yard upgrade: a lawn strip with a concrete curb along the office's side wall (right of the front)
+# with a row of 4 "shaped" low-poly trees (trunk, side branches, faceted ball crowns). Clear of the truck route and of the
 # planned car parking. New objects: "gd_lawn_1", "gd_trees_1" (delete them to remove). Run again = rebuilt.
 TREES = 4
 SEED = 3
@@ -8,10 +8,9 @@ from mathutils import Vector, Matrix
 sc = bpy.context.scene
 assert sc.get('gd_xmap'), 'expects the reshaped layout (reshape.py)'
 LAWNS = [                                    # convex outlines, counter-clockwise, current layout (metres)
-    [(308.5, 29.0), (318.0, 29.0), (318.0, 40.0), (308.5, 40.0)],          # corner right of the office front
-    [(296.0, 14.5), (306.0, 14.5), (306.0, 19.3), (296.0, 19.3)],          # island inside the curved walkway
+    [(307.3, 29.0), (311.3, 29.0), (311.3, 45.5), (307.3, 45.5)],          # strip along the office's side wall
 ]
-TREE_AT = [(311.0, 31.5), (315.5, 33.2), (312.2, 37.5), (301.0, 16.9)]
+TREE_AT = [(309.3, 31.0), (309.3, 35.0), (309.3, 39.0), (309.3, 43.0)]    # a row along the office
 def inset(poly, d):                          # convex CCW polygon moved inwards by d
     P = [Vector(p) for p in poly]; n = len(P); L = []
     for i in range(n):
@@ -61,17 +60,32 @@ def crown(c, r, slot):
         d = v.co - c
         v.co = c + d * (1 + rnd.uniform(-0.09, 0.09)); v.co.z = c.z + (v.co.z - c.z) * 0.92
     for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = slot
-def tree(p):
-    h = rnd.uniform(2.3, 2.8); r = rnd.uniform(1.9, 2.3); lean = rnd.uniform(-0.08, 0.08)
-    res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=7, radius1=0.26, radius2=0.15, depth=h,
-                                matrix=Matrix.Translation((p.x, p.y, ZG + h / 2)) @ Matrix.Rotation(lean, 4, 'X'))
+def limb(p0, p1, r0, r1):                    # tapered 6-sided branch from p0 to p1
+    d = p1 - p0
+    m = Matrix.Translation((p0 + p1) / 2) @ Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix().to_4x4()
+    res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=6, radius1=r0, radius2=r1, depth=d.length, matrix=m)
     for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = 2
-    top = Vector((p.x, p.y + math.sin(lean) * h, ZG + h + r * 0.75))
+def tree(p):                                 # "shaped" tree like the reference: trunk, 2-3 side branches, big top crown
+    base = Vector((p.x, p.y, ZG)); s = rnd.uniform(0.9, 1.1)
+    lean = Vector((rnd.uniform(-0.25, 0.25), rnd.uniform(-0.35, 0.35), 0))
+    top = base + (Vector((0, 0, 3.7)) + lean) * s
+    limb(base, top, 0.30 * s, 0.17 * s)
     g = rnd.choice((0, 1))
-    crown(top, r, g)
-    for k in range(rnd.choice((1, 2))):      # 1-2 smaller lobes for a natural outline
-        a = rnd.uniform(0, 2 * math.pi)
-        crown(top + Vector((math.cos(a) * r * 0.6, math.sin(a) * r * 0.6, rnd.uniform(-0.5, 0.2))), r * rnd.uniform(0.55, 0.7), 1 - g)
+    crown(top + Vector((0, 0, 1.25 * s)), 1.75 * s, g)                         # big top crown
+    side = rnd.choice((1, -1)); n = rnd.choice((2, 3))
+    for k in range(n):
+        h = rnd.uniform(0.45, 0.7); a0 = base.lerp(top, h)
+        ang = math.radians(0 if (k % 2 == 0) == (side > 0) else 180) + rnd.uniform(-0.6, 0.6)
+        L = rnd.uniform(1.4, 2.0) * s
+        d = Vector((math.cos(ang), math.sin(ang) * 0.45, rnd.uniform(0.55, 0.9))).normalized()
+        a1 = a0 + d * L
+        limb(a0, a1, 0.13 * s, 0.07 * s)
+        crown(a1 + Vector((0, 0, 0.45 * s)), rnd.uniform(0.75, 1.05) * s, 1 - g)   # crown at the branch end
+        if rnd.random() < 0.5:
+            crown(a1 + d * 0.5 + Vector((0, 0, -0.1)), rnd.uniform(0.5, 0.7) * s, g)
+    if rnd.random() < 0.7:                   # little lobe low on the trunk, like the reference
+        q = base.lerp(top, 0.38); ang = rnd.uniform(0, 2 * math.pi)
+        crown(q + Vector((math.cos(ang) * 0.35, math.sin(ang) * 0.5, 0)), 0.62 * s, 1 - g)
 for p in TREE_AT[:TREES]: tree(Vector(p))
 me = bpy.data.meshes.new('gd_trees_1'); bm.to_mesh(me); bm.free()
 for p in me.polygons: p.use_smooth = False
