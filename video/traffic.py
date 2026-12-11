@@ -34,6 +34,7 @@ def fillet(pts, r, step=0.1):
             out.append((cx + sgn * r * math.sin(hh), cy - sgn * r * math.cos(hh), hh, sgn / r))
         cur = (b[0] + t * math.cos(h2), b[1] + t * math.sin(h2))
     seg(cur, P_[-1]); last = P_[-1]; h = out[-1][2]; out.append((last[0], last[1], h, 0.0))
+    out = smooth_path(out, step)
     # unwrap headings
     res = [out[0]]
     for x, y, h, k in out[1:]:
@@ -41,6 +42,44 @@ def fillet(pts, r, step=0.1):
         while h - res[-1][2] < -math.pi: h += 2 * math.pi
         res.append((x, y, h, k))
     return res
+
+def smooth_path(pts, step, win=2.5, passes=3):
+    """moving average over ~win metres: turns start and end gradually like a real steering wheel.
+    The ends are extended straight before smoothing and pulled back exactly onto the original end points
+    (spread over 3 m), so start and end poses stay exact and there is no kink anywhere."""
+    k = max(1, int(win / step / 2)); n0 = len(pts)
+    if n0 < 4: return pts
+    P = [(p[0], p[1]) for p in pts]
+    def ext(a, b, m):
+        dx, dy = a[0] - b[0], a[1] - b[1]; d = math.hypot(dx, dy) or 1e-6
+        return [(a[0] + dx / d * step * (i + 1), a[1] + dy / d * step * (i + 1)) for i in range(m)]
+    m = k * passes + 2
+    P = ext(P[0], P[1], m)[::-1] + P + ext(P[-1], P[-2], m); n = len(P)
+    for _ in range(passes):
+        Q = P[:]; acc_x = [0.0]; acc_y = [0.0]
+        for x, y in P: acc_x.append(acc_x[-1] + x); acc_y.append(acc_y[-1] + y)
+        for i in range(k, n - k):
+            Q[i] = ((acc_x[i + k + 1] - acc_x[i - k]) / (2 * k + 1), (acc_y[i + k + 1] - acc_y[i - k]) / (2 * k + 1))
+        P = Q
+    P = P[m:m + n0]
+    for end in (0, 1):                                          # pull the ends back onto the exact original points
+        idx = range(n0) if end == 0 else range(n0 - 1, -1, -1)
+        o = pts[0] if end == 0 else pts[-1]; first = P[0] if end == 0 else P[-1]
+        dx, dy = o[0] - first[0], o[1] - first[1]; dist = 0.0; prev = None
+        for i in idx:
+            if prev is not None: dist += math.hypot(P[i][0] - P[prev][0], P[i][1] - P[prev][1])
+            if dist > 3.0: break
+            w = 1 - dist / 3.0; P[i] = (P[i][0] + dx * w, P[i][1] + dy * w); prev = i
+    out = []
+    for i in range(n0):
+        a, b = P[max(0, i - 1)], P[min(n0 - 1, i + 1)]
+        out.append([P[i][0], P[i][1], math.atan2(b[1] - a[1], b[0] - a[0]), 0.0])
+    out[0][2] = pts[0][2]; out[-1][2] = pts[-1][2]
+    for i in range(1, n0 - 1):
+        dh = (out[i + 1][2] - out[i - 1][2] + math.pi) % (2 * math.pi) - math.pi
+        ds = math.hypot(out[i + 1][0] - out[i - 1][0], out[i + 1][1] - out[i - 1][1]) or 1e-6
+        out[i][3] = dh / ds
+    return [tuple(p) for p in out]
 
 def timing(path, vcap, v0, v1, acc=2.0, dec=2.6, alat=3.0):
     """Speed profile along a dense path -> list of path indices, one per frame (first = 0, last = end)."""
@@ -151,10 +190,21 @@ def dock_cycle(visible, k=1.0):
         if n: s_acc -= math.hypot(x - Rv[-1]['x'], y - Rv[-1]['y'])
         Rv.append({'x': x, 'y': y, 'h': th, 't': tt, 'st': st, 'sp': -s_acc / R_WHEEL})
     for n in range(1, len(Rv)): Rv[n]['st'] = 0.7 * Rv[n - 1]['st'] + 0.3 * Rv[n]['st']   # steering wheel can't jump
+    res = unwrap_to(A[-1]['t'], Rv[0]['t']) - Rv[0]['t']; d0 = 0.0
+    for n in range(len(Rv)):                                   # leftover trailer angle fades over the first 2 m of reversing
+        if n: d0 += math.hypot(Rv[n]['x'] - Rv[n - 1]['x'], Rv[n]['y'] - Rv[n - 1]['y'])
+        if d0 >= 2.0: break
+        Rv[n]['t'] += res * (1 - d0 / 2.0)
+    sh = round((A[-1]['h'] - Rv[0]['h']) / (2 * math.pi)) * 2 * math.pi
+    st_ = round((A[-1]['t'] - Rv[0]['t']) / (2 * math.pi)) * 2 * math.pi
+    for p in Rv: p['h'] += sh; p['t'] += st_
     stop = []
     for n in range(14):     # standstill at Q: only the front wheels turn to the reversing angle
         p = dict(A[-1]); p['st'] = Rv[min(len(Rv) - 1, 6)]['st'] * (n + 1) / 14; stop.append(p)
     D = poses_on(dep_path, timing(dep_path, 9.0 * k, 0.0, 9.0 * k), dep_tr, s_off=-Rv[-1]['sp'] * R_WHEEL)
+    sh = round((Rv[-1]['h'] - D[0]['h']) / (2 * math.pi)) * 2 * math.pi
+    st_ = round((Rv[-1]['t'] - D[0]['t']) / (2 * math.pi)) * 2 * math.pi
+    for p in D: p['h'] += sh; p['t'] += st_
     last = max((n for n, p in enumerate(D) if visible(p)), default=len(D) - 1); D = D[:last + 3]
     # the tractor may stand a few degrees off straight at the dock (like real trucks); it straightens while pulling out
     off = Rv[-1]['h'] - unwrap_to(D[0]['h'], Rv[-1]['h'])
