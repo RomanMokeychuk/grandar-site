@@ -50,13 +50,16 @@ def timing(path, vcap, v0, v1, acc=2.0, dec=2.6, alat=3.0):
     v[-1] = min(v[-1], v1)
     for i in range(n - 2, -1, -1): v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 2 * dec * ds[i + 1]))
     t = [0.0]
-    for i in range(1, n): t.append(t[-1] + ds[i] / max(0.15, (v[i] + v[i - 1]) / 2))
+    for i in range(1, n): t.append(t[-1] + ds[i] / max(0.02, (v[i] + v[i - 1]) / 2))
     idx = []; j = 0; f = 0                    # fractional path positions: smooth even at walking speed
     while True:
         tt = f / FPS
         while j < n - 1 and t[j + 1] <= tt: j += 1
         if j >= n - 1: idx.append(float(n - 1)); break
-        idx.append(j + (tt - t[j]) / max(1e-9, t[j + 1] - t[j]))
+        dt = max(1e-9, t[j + 1] - t[j]); tau = tt - t[j]                    # constant acceleration inside a step:
+        v0 = v[j]; a_ = (v[j + 1] - v0) / dt                                # speed changes smoothly, no creep-and-stop
+        sd = v0 * tau + 0.5 * a_ * tau * tau; w = min(1.0, max(0.0, sd / max(1e-9, ds[j + 1])))
+        idx.append(j + w)
         f += 1
     return idx
 
