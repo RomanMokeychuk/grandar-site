@@ -53,6 +53,7 @@ ZP = 0.05                            # port slab top (just above the ground plan
 class Geo:
     def __init__(s, name, mats, final=False):
         s.name = name; s.mats = mats; s.v = []; s.f = []; s.m = []; s.xf = None; s.final = final
+        s.is_cont = False; s.is_truck = False; s.col = None
     def V(s, p):
         if s.xf: p = s.xf(p)
         s.v.append(tuple(p)); return len(s.v) - 1
@@ -284,7 +285,7 @@ def wv(i, j):
     if (i, j) not in WV:
         x_, y_ = WX0 + i * WC, WY0 + j * WC
         e = 0 < i < nx_ and 0 < j < ny_ and abs(x_ - GX0) > 1 and abs(y_ - GY1) > 1     # coast vertices stay on the coast
-        WV[i, j] = geo.V((x_, y_, WZ + (rnd.uniform(-0.12, 0.12) if e else 0)))
+        WV[i, j] = geo.V((x_, y_, WZ))
     return WV[i, j]
 for i in range(nx_):
     for j in range(ny_):
@@ -324,9 +325,12 @@ for k in range(15): geo.cyl(*W(109.1, 6 + k * 15.5), ZP, ZP + 0.7, 0.3, 0.3, 6, 
 for k in range(20): geo.cyl(*W(0.9, -14 - k * 15.5), ZP, ZP + 0.7, 0.3, 0.3, 6, DRK)
 # ---------------------------------------------------------------- containers: yard blocks, pier buffer
 geo = add(Geo('gd_s3_boxes', CCOL[:0] + ['c_white', 'c_grey', 'c_gold', 'c_dark', 'c_teal', 'c_rust', 'c_blue', 'dark']))
+geo.is_cont = True
 CI = {n: i for i, n in enumerate(['c_white', 'c_grey', 'c_gold', 'c_dark', 'c_teal', 'c_rust', 'c_blue'])}
+CPL = []   # every standing container: position of its bottom centre, heading of its long side, colour (for the scene-1 model)
 def container(g, cx, cy, z, along_x, col=None, xf=None):
-    col = CI[col or rnd.choice(CCOL)]
+    cn = col or rnd.choice(CCOL); col = CI[cn]
+    CPL.append({'p': (cx, cy, z), 'a': 0.0 if along_x else math.pi / 2, 'c': cn, 'final': False})
     hx, hy = (CL / 2, CW / 2) if along_x else (CW / 2, CL / 2)
     g.box(cx - hx, cx + hx, cy - hy, cy + hy, z, z + CH - 0.02, col)
     g.box(cx - hx + 0.15, cx + hx - 0.15, cy - hy - 0.01, cy + hy + 0.01, z + 0.12, z + CH - 0.14, col)   # side panels (shadow line)
@@ -470,6 +474,8 @@ def ship(name, L, B, deck, bow_dir, ox, oy, sup_at_stern=True, tiers=(2, 6), ski
         g.beam((L * 0.85, 0.0, deck + 1.6), (L * 0.83, sd * B * 0.45, deck + 1.6), 0.25, 3.2, LGR)
     # ---- containers: hatch covers, lashing bridges, stacks
     rows = int((B - 1.5) // 2.5); y0 = -(rows * 2.5) / 2 + 1.25
+    cg = add(Geo(name + '_boxes', ['c_white', 'c_grey', 'c_gold', 'c_dark', 'c_teal', 'c_rust', 'c_blue'])); cg.is_cont = True
+    cg.xf = g.xf
     bays = []; x = BAY0
     while x + CL < L * 0.82:
         bays.append(x + CL / 2); x += CL + 0.9
@@ -487,10 +493,11 @@ def ship(name, L, B, deck, bow_dir, ox, oy, sup_at_stern=True, tiers=(2, 6), ski
             tmax = rnd.randint(*tiers)
             if (bi, r_) in skip: tmax = skip[(bi, r_)]
             for t_ in range(tmax):
-                c = rnd.choice(CCOL); ci = 7 + ['c_white', 'c_grey', 'c_gold', 'c_dark', 'c_teal', 'c_rust', 'c_blue'].index(c)
+                c = rnd.choice(CCOL); ci = ['c_white', 'c_grey', 'c_gold', 'c_dark', 'c_teal', 'c_rust', 'c_blue'].index(c)
                 z = deck + 0.5 + t_ * CH
-                g.box(bx - CL / 2, bx + CL / 2, cy - CW / 2 + 0.03, cy + CW / 2 - 0.03, z, z + CH - 0.03, ci)
-    g.xf = None
+                cg.box(bx - CL / 2, bx + CL / 2, cy - CW / 2 + 0.03, cy + CW / 2 - 0.03, z, z + CH - 0.03, ci)
+                CPL.append({'p': g.xf((bx, cy, z)), 'a': bow_dir, 'c': c, 'final': False})
+    g.xf = None; cg.xf = None
     return bays, y0, rows
 # ship 1 at the pier (bow out to sea = +y), ship 2 at the quay (bow -x)
 DECK1, DECK2 = 7.0, 6.0
@@ -547,7 +554,8 @@ def sts(name, lx, ly, ang, out, br, slot_x, slot_z, quay_x, phase):
     for X in (-0.9, 0.9):
         for Y in (-4.0, 4.0): cb.box(X - 0.04, X + 0.04, Y - 0.04, Y + 0.04, -1.0, 0.0, 0)
     ct = add(Geo(name + '_box', ['c_white', 'c_grey', 'c_gold', 'c_dark', 'c_teal', 'c_rust', 'c_blue']))
-    ct.box(-CW / 2, CW / 2, -CL / 2, CL / 2, 0.0, CH - 0.02, rnd.randrange(7))
+    ci_ = rnd.randrange(7); ct.box(-CW / 2, CW / 2, -CL / 2, CL / 2, 0.0, CH - 0.02, ci_); ct.is_cont = True
+    ct.col = ct.mats[ci_]
     ZUP = HB - 7.0
     ops = [('move', slot_x), ('lift', slot_z + CH), ('att', 1), ('lift', ZUP), ('move', quay_x), ('lift', ZP + CH), ('att', 0),
            ('lift', ZUP), ('wait',), ('lift', ZP + CH), ('att', 1), ('lift', ZUP), ('move', slot_x), ('lift', slot_z + CH),
@@ -617,6 +625,8 @@ for n_, (bx, by, nb, ph) in enumerate(((40, -62, 8, 0.1), (190, -96, 16, 0.6), (
     OBJS[-1] = (g, {'loc': vals, 'rot': 0.0})
 # ---------------------------------------------------------------- turn the port (not hills/road) 180 deg to its corner
 def turn_port():
+    for c in CPL:
+        if not c['final']: c['final'] = True; c['p'] = R(c['p']); c['a'] += math.pi
     for g, an in OBJS:
         if g.final: continue
         g.final = True; g.v = [R(v) for v in g.v]
@@ -700,7 +710,7 @@ IN_VIEW = footprint(CAM3, 28.0)
 NTR = 0; SPEEDS = []
 for ri, (wp, n) in enumerate(ROUTES):
     for k in range(n):
-        g = add(truck_geo('gd_s3_truck%d' % (NTR + 1), 'box', rnd.choice(CCOL)))
+        cc_ = rnd.choice(CCOL); g = add(truck_geo('gd_s3_truck%d' % (NTR + 1), 'box', cc_)); g.is_truck = True; g.col = cc_
         locs, rots, v = path_anim([W(*p) for p in wp], (k + rnd.uniform(0.1, 0.4)) / n)
         OBJS[-1] = (g, {'loc': locs, 'rotz': rots}); NTR += 1; SPEEDS.append(v)
 turn_port()
@@ -828,6 +838,93 @@ if IN_BLENDER:
         semi = all((p.location.xy - tr0.location.xy).length < 0.5 for p in rest)
         TMPL.append((0 if semi else 1, f_, tr0, rest))
     TMPL.sort(key=lambda q: q[0])
+    # ---- the container from a scene-1 trailer: find it, cut it out (copy), make colour variants as instance collections
+    import bmesh
+    from mathutils import Matrix as _M
+    for cn in [c.name for c in bpy.data.collections if c.name.startswith('GD_cont_')]:
+        c = bpy.data.collections[cn]
+        for o in list(c.objects):
+            d_ = o.data; bpy.data.objects.remove(o)
+            if d_ and d_.users == 0 and isinstance(d_, bpy.types.Mesh): bpy.data.meshes.remove(d_)
+        bpy.data.collections.remove(c)
+    CONT = None
+    def islands_of(me):
+        bm_ = bmesh.new(); bm_.from_mesh(me); bm_.faces.ensure_lookup_table(); seen = set(); out = []
+        for f in bm_.faces:
+            if f.index in seen: continue
+            st_ = [f]; isl = []; seen.add(f.index)
+            while st_:
+                q = st_.pop(); isl.append(q.index)
+                for e in q.edges:
+                    for h2 in e.link_faces:
+                        if h2.index not in seen: seen.add(h2.index); st_.append(h2)
+            vs = {v for i in isl for v in bm_.faces[i].verts}
+            lo = [min(v.co[k] for v in vs) for k in range(3)]; hi = [max(v.co[k] for v in vs) for k in range(3)]
+            out.append((isl, lo, hi))
+        bm_.free(); return out
+    found = None
+    for f_, parts in fleet.items():
+        for p in parts:
+            if p.name.endswith('_tractor') or len(p.data.polygons) < 30 or '_logo' in p.name or '_decal' in p.name: continue
+            if max(p.dimensions) < 11.0: continue
+            isl = islands_of(p.data)
+            for idx, lo, hi in sorted(isl, key=lambda q: -len(q[0])):
+                d = [hi[k] - lo[k] for k in range(3)]; ax = 0 if d[0] >= d[1] else 1
+                if 11.4 < d[ax] < 12.9 and 2.2 < d[1 - ax] < 2.75 and 2.2 < d[2] < 3.0:
+                    lo2 = [lo[k] - 0.12 for k in range(3)]; hi2 = [hi[k] + 0.12 for k in range(3)]
+                    sel = [i for i2, l_, h_ in isl if all(lo2[k] <= l_[k] and h_[k] <= hi2[k] for k in range(3)) for i in i2]
+                    found = (p, sel, lo, hi, ax); break
+            if found: break
+        if found: break
+    if found:
+        p, sel, lo, hi, ax = found
+        bm_ = bmesh.new(); bm_.from_mesh(p.data); bm_.faces.ensure_lookup_table(); keep = set(sel)
+        bmesh.ops.delete(bm_, geom=[f for f in bm_.faces if f.index not in keep], context='FACES')
+        bmesh.ops.delete(bm_, geom=[v for v in bm_.verts if not v.link_faces], context='VERTS')
+        c0 = _M.Translation((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]))
+        rz = _M.Rotation(-math.pi / 2, 4, 'Z') if ax == 1 else _M.Identity(4)
+        bmesh.ops.transform(bm_, matrix=rz @ c0, verts=bm_.verts)
+        base_me = bpy.data.meshes.new('gd_container40'); bm_.to_mesh(base_me); bm_.free()
+        Lm, Wm, Hm = (hi[ax] - lo[ax]), (hi[1 - ax] - lo[1 - ax]), (hi[2] - lo[2])
+        frame = p.matrix_world @ c0.inverted() @ rz.inverted()          # world matrix of the container in the scene-1 truck
+        decals = [o for o in fleet[p.get('gd_fleet')] if ('_logo' in o.name or '_decal' in o.name)] if p.get('gd_fleet') is not None else []
+        decals = [o for o in decals if (frame.inverted() @ o.matrix_world.translation).length < 8.0]
+        CONT = {'scale': (CL / Lm, CW / Wm, CH / Hm), 'var': {}}
+        for cn in ['c_gold', 'c_white', 'c_grey', 'c_dark', 'c_teal', 'c_rust', 'c_blue']:
+            col_ = bpy.data.collections.new('GD_cont_' + cn)
+            me_ = base_me if cn == 'c_gold' else base_me.copy()
+            if cn != 'c_gold':
+                rgb = MAT[cn][0]
+                ca = me_.color_attributes[0] if getattr(me_, 'color_attributes', None) and len(me_.color_attributes) else None
+                if ca and len(ca.data):
+                    arr = [0.0] * (4 * len(ca.data)); ca.data.foreach_get('color', arr)
+                    lum = [0.3 * arr[i] + 0.59 * arr[i + 1] + 0.11 * arr[i + 2] for i in range(0, len(arr), 4)]
+                    avg = sorted(lum)[len(lum) // 2] or 1.0
+                    for j, l_ in enumerate(lum):
+                        k_ = min(1.6, l_ / avg)
+                        arr[4 * j:4 * j + 3] = [min(1.0, c_ * k_) for c_ in rgb]
+                    ca.data.foreach_set('color', arr)
+                else:
+                    for i_, m_ in enumerate(me_.materials):
+                        if not m_: continue
+                        m2 = m_.copy(); bsdf = next((nd for nd in m2.node_tree.nodes if nd.type == 'BSDF_PRINCIPLED'), None) if m2.use_nodes else None
+                        if bsdf and not bsdf.inputs['Base Color'].is_linked: bsdf.inputs['Base Color'].default_value = (*rgb, 1)
+                        me_.materials[i_] = m2
+            ob_ = bpy.data.objects.new('gd_container_' + cn, me_); col_.objects.link(ob_)
+            if cn == 'c_gold':
+                for dcl in decals:
+                    dc = dcl.copy(); dc.parent = None; dc.animation_data_clear() if dc.animation_data else None
+                    for key in ('gd_fleet', 'gd_part', 'gd_role'):
+                        if key in dc: del dc[key]
+                    dc.matrix_world = frame.inverted() @ dcl.matrix_world; col_.objects.link(dc)
+            CONT['var'][cn] = col_
+        print('[grandar] container taken from %s: %.1f x %.1f x %.1f m, %d faces, %d logo parts' % (p.name, Lm, Wm, Hm, len(base_me.polygons), len(decals)))
+    else:
+        print('[grandar] no container found on the scene-1 trailers - simple containers kept')
+    def cont_inst(name, cn, coll):
+        e = bpy.data.objects.new(name, None); e.instance_type = 'COLLECTION'
+        e.instance_collection = CONT['var'].get(cn, CONT['var']['c_gold']); e.scale = CONT['scale']
+        e.empty_display_size = 0.5; coll.objects.link(e); return e
     def keys(ob, path, idx, vals, start=1):
         if not ob.animation_data: ob.animation_data_create()
         act = ob.animation_data.action or bpy.data.actions.new(ob.name + '_act'); ob.animation_data.action = act
@@ -841,8 +938,41 @@ if IN_BLENDER:
         return fc
     nobj = 0
     rt_names = {q[0] for q in ROADTRUCKS} if TMPL else set()
+    tractors = [q for q in TMPL]
     for g, an in OBJS:
         if g.name in rt_names: continue
+        if CONT and g.is_cont and not an: continue
+        if CONT and g.is_cont and an:                 # container carried by a crane
+            ob = cont_inst(g.name, g.col, c3); nobj += 1
+            for i in range(3): keys(ob, 'location', i, [p[i] for p in an['loc']]).modifiers.new('CYCLES')
+            ob.rotation_euler.z = an['rot'] + math.pi / 2
+            continue
+        if tractors and g.is_truck and an:            # port truck = scene-1 tractor + container chassis + container
+            semi, f_, tr0, rest = tractors[nobj % len(tractors)]
+            ob = tr0.copy(); c3.objects.link(ob); ob.parent = None; ob.name = g.name
+            for key in ('gd_fleet', 'gd_part', 'gd_role', 'gd_mesh0'):
+                if key in ob: del ob[key]
+            if ob.animation_data: ob.animation_data_clear()
+            ob.rotation_mode = 'XYZ'; z0 = tr0.matrix_world.translation.z
+            for i, vals_ in enumerate(([p[0] for p in an['loc']], [p[1] for p in an['loc']], [p[2] + z0 for p in an['loc']])):
+                keys(ob, 'location', i, vals_).modifiers.new('CYCLES')
+            keys(ob, 'rotation_euler', 2, an['rotz']).modifiers.new('CYCLES')
+            ch = Geo('ch', ['dark', 'tyre']); ch.box(-11.3, 1.3, -0.9, 0.9, 1.0, 1.35, 0)
+            for wx in (-9.4, -8.1):
+                for sd in (-1, 1): ch.wheel(wx, sd * 1.0, 0.52, 0.52, 0.45, 1)
+            cme = bpy.data.meshes.new(g.name + '_chassis'); cme.from_pydata(ch.v, [], ch.f)
+            for mn in ch.mats: cme.materials.append(mat(mn))
+            cme.polygons.foreach_set('material_index', ch.m); cme.update()
+            cob = bpy.data.objects.new(g.name + '_chassis', cme); c3.objects.link(cob)
+            cob.parent = ob; cob.location = (0, 0, -z0)
+            if CONT:
+                ce = cont_inst(g.name + '_box', g.col, c3); ce.parent = ob; ce.location = (-5.0, 0, 1.36 - z0)
+            else:
+                cb_ = Geo('cb', [g.col]); cb_.box(-11.1, 1.1, -CW / 2, CW / 2, 1.36, 1.36 + CH, 0)
+                bme = bpy.data.meshes.new(g.name + '_box'); bme.from_pydata(cb_.v, [], cb_.f); bme.materials.append(mat(g.col))
+                bob = bpy.data.objects.new(g.name + '_box', bme); c3.objects.link(bob); bob.parent = ob; bob.location = (0, 0, -z0)
+            nobj += 1
+            continue
         me = bpy.data.meshes.new(g.name); me.from_pydata(g.v, [], g.f)
         for mn in g.mats: me.materials.append(mat(mn))
         me.polygons.foreach_set('material_index', g.m)
@@ -860,6 +990,9 @@ if IN_BLENDER:
         else: ob.rotation_euler.z = an['rot']
         if 'sz' in an:
             fc = keys(ob, 'scale', 2, an['sz']); fc.modifiers.new('CYCLES')
+    if CONT:
+        for k_, c in enumerate(CPL):
+            e = cont_inst('gd_s3_c%04d' % k_, c['c'], c3); e.location = c['p']; e.rotation_euler.z = c['a']
     # cameras
     cam3 = bpy.data.objects.new('cam3', cam2.data.copy()); c3.objects.link(cam3)
     cam3.data.clip_start, cam3.data.clip_end = 1.0, 12000.0
