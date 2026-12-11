@@ -14,14 +14,25 @@ for nm in ('gd_hedges', 'gd_trees_1', 'gd_lawn_1'):
 rnd = random.Random(SEED)
 HEDGES = [  # (x0, x1, y0, y1, height)
     (295.6, 305.3, 32.62, 33.36, 0.85),     # in front of the landing, right of the stairs
-    (306.2, 307.05, 33.7, 46.0, 1.1),       # along the office side wall
+    (306.2, 307.05, 33.7, 68.2, 1.1),       # along the whole office side wall
+    (284.0, 289.8, 34.6, 35.35, 0.85),      # along the office front, left of the stairs
     (308.6, 322.0, 28.4, 29.2, 0.9),        # front edge of the plaza right of the office
     (283.0, 290.0, 26.1, 26.8, 0.7),        # behind the 4-bay parking
 ]
 TOPIARY = [  # (x, y, kind 'ball'/'cone', in a planter?)
     (290.55, 30.75, 'ball', True), (295.2, 30.75, 'ball', True),            # foot of the stairs
-    (308.1, 35.6, 'cone', False), (308.1, 38.8, 'ball', False),            # in front of the side hedge
-    (308.1, 42.0, 'cone', False), (308.1, 45.2, 'ball', False),
+    # in front of the side hedge, along the whole office
+    (308.1, 35.6, 'cone', False),
+    (308.1, 38.8, 'ball', False),
+    (308.1, 42.0, 'cone', False),
+    (308.1, 45.2, 'ball', False),
+    (308.1, 48.4, 'cone', False),
+    (308.1, 51.6, 'ball', False),
+    (308.1, 54.8, 'cone', False),
+    (308.1, 58.0, 'ball', False),
+    (308.1, 61.2, 'cone', False),
+    (308.1, 64.4, 'ball', False),
+    (308.1, 67.6, 'cone', False),
     (311.0, 30.4, 'ball', False), (314.5, 30.4, 'cone', False),            # behind the plaza hedge
     (318.0, 30.4, 'ball', False), (321.0, 30.4, 'cone', False),
     (284.2, 27.6, 'ball', True), (288.8, 27.6, 'ball', True),              # behind the 4-bay parking
