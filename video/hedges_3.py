@@ -61,18 +61,18 @@ def topiary(x, y, kind, planter):
         rounded_box(x, y, 0.0, 0.85, 0.85, 0.55, 0.03, 1, cuts=2, jitter=0.0)        # graphite planter
         rounded_box(x, y, 0.5, 0.72, 0.72, 0.06, 0.01, 2, cuts=2, jitter=0.0)        # soil
         z = 0.52
+    tb = bmesh.new()                         # built in its own bmesh, then appended
     if kind == 'ball':
-        c = Vector((x, y, z + 0.5))
-        res = bmesh.ops.create_icosphere(bm, subdivisions=4, radius=0.5, matrix=Matrix.Translation(c))
+        bmesh.ops.create_icosphere(tb, subdivisions=4, radius=0.5, matrix=Matrix.Translation((x, y, z + 0.5)))
     else:                                    # clipped cone
         h = 1.6
-        res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=40, radius1=0.5, radius2=0.04, depth=h,
-                                    matrix=Matrix.Translation((x, y, z + h / 2)))
-        vs = set(res['verts'])
-        side = [e for e in {e for v in vs for e in v.link_edges} if abs(e.verts[0].co.z - e.verts[1].co.z) > 0.5]
-        sub = bmesh.ops.subdivide_edges(bm, edges=side, cuts=20)
-        res = {'verts': list(vs | {g for g in sub['geom'] if isinstance(g, bmesh.types.BMVert)})}
-    for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = 0
+        bmesh.ops.create_cone(tb, cap_ends=True, cap_tris=False, segments=40, radius1=0.5, radius2=0.04, depth=h,
+                              matrix=Matrix.Translation((x, y, z + h / 2)))
+        side = [e for e in tb.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 0.5]
+        bmesh.ops.subdivide_edges(tb, edges=side, cuts=20)
+    for f in tb.faces: f.material_index = 0
+    tmp = bpy.data.meshes.new('gd_tmp'); tb.to_mesh(tmp); tb.free()
+    bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
 for hdg in HEDGES: hedge(*hdg)
 for t in TOPIARY: topiary(*t)
 me = bpy.data.meshes.new('gd_hedges'); bm.to_mesh(me); bm.free()
