@@ -1,16 +1,16 @@
 # STEP 1 of the yard upgrade: a lawn strip with a concrete curb along the office's side wall (right of the front)
 # with a row of 4 "shaped" low-poly trees (trunk, side branches, faceted ball crowns). Clear of the truck route and of the
 # planned car parking. New objects: "gd_lawn_1", "gd_trees_1" (delete them to remove). Run again = rebuilt.
-TREES = 4
+TREES = 12
 SEED = 3
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix
 sc = bpy.context.scene
 assert sc.get('gd_xmap'), 'expects the reshaped layout (reshape.py)'
 LAWNS = [                                    # convex outlines, counter-clockwise, current layout (metres)
-    [(307.3, 29.0), (311.3, 29.0), (311.3, 45.5), (307.3, 45.5)],          # strip along the office's side wall
+    [(307.3, 29.0), (315.4, 29.0), (315.4, 51.8), (307.3, 51.8)],          # lawn along the office's side wall
 ]
-TREE_AT = [(309.3, 31.0), (309.3, 35.0), (309.3, 39.0), (309.3, 43.0)]    # a row along the office
+TREE_AT = [(309.1, 30.6 + 3.5 * k) for k in range(6)] + [(313.4, 32.4 + 3.5 * k) for k in range(6)]   # 2 staggered rows
 def inset(poly, d):                          # convex CCW polygon moved inwards by d
     P = [Vector(p) for p in poly]; n = len(P); L = []
     for i in range(n):
