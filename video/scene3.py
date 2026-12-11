@@ -377,37 +377,77 @@ for (mx, my) in ((36, -54), (410, -54), (36, -160), (410, -160), (150, -54), (30
     p = W(mx, my); geo.cyl(p[0], p[1], ZP, ZP + 32, 0.45, 0.25, 6, GRY)
     geo.box(p[0] - 1.6, p[0] + 1.6, p[1] - 0.8, p[1] + 0.8, ZP + 32, ZP + 33.2, DK)
 # ---------------------------------------------------------------- ships
-def ship(name, L, B, deck, bow_dir, ox, oy, sup_at_stern=True, tiers=(2, 6), skip=()):
+SHIP_GLB_URL = 'https://raw.githubusercontent.com/RomanMokeychuk/grandar-site/main/video/models/ship1.glb'
+def load_glb(L, deck_top):
+    """generated container ship (Hunyuan3D, glTF y-up, bow +z) -> ship-local (X from stern, Y beam, Z up), length L"""
+    import struct, os, json as _j
+    try:
+        if IN_BLENDER:
+            import subprocess
+            p = os.path.expanduser('~/Downloads/g_ship1.glb')
+            subprocess.run(['curl', '-L', '-s', '-o', p, SHIP_GLB_URL], check=True)
+        else:
+            p = '/home/claude/grandar-site/video/models/ship1.glb'
+        b = open(p, 'rb').read()
+        n = struct.unpack('<I', b[12:16])[0]; J = _j.loads(b[20:20 + n]); b0 = 20 + n + 8
+        pr = J['meshes'][0]['primitives'][0]
+        def acc(i):
+            a = J['accessors'][i]; v = J['bufferViews'][a['bufferView']]; o = b0 + v.get('byteOffset', 0) + a.get('byteOffset', 0)
+            fmt = {5126: 'f', 5125: 'I', 5123: 'H'}[a['componentType']]; k = {'VEC3': 3, 'SCALAR': 1}[a['type']]
+            vals = struct.unpack_from('<%d%s' % (a['count'] * k, fmt), b, o)
+            return [vals[i:i + k] for i in range(0, len(vals), k)] if k > 1 else list(vals)
+        P = acc(pr['attributes']['POSITION']); I = acc(pr['indices'])
+    except Exception as e:
+        print('[grandar] ship model not loaded (%s) - using the simple ship' % e); return None
+    zs = [q[2] for q in P]; z0, z1 = min(zs), max(zs); sc = L / (z1 - z0)
+    xs = [q[0] for q in P]; xc = (min(xs) + max(xs)) / 2
+    mid = [q[1] for q in P if abs(q[2] - (z0 + z1) / 2) < 0.2 * (z1 - z0)]; ytop = max(mid)          # deck level
+    V = [((q[2] - z0) * sc, (q[0] - xc) * sc, (q[1] - ytop) * sc + deck_top) for q in P]
+    F = [tuple(I[i:i + 3]) for i in range(0, len(I), 3)]
+    sup = max([v[0] for v in V if v[2] > deck_top + 2.5 and v[0] < L / 2] or [12.0])
+    B = (max(xs) - min(xs)) * sc
+    return V, F, sup, B
+def ship(name, L, B, deck, bow_dir, ox, oy, sup_at_stern=True, tiers=(2, 6), skip=(), model=None):
     g = add(Geo(name, ['hull', 'hullred', 'white', 'glass', 'dark', 'gold', 'steel', 'c_white', 'c_grey', 'c_gold', 'c_dark',
                        'c_teal', 'c_rust', 'c_blue']))
     HUL, RED, WH, GL, DKk, GD, ST = range(7)
     g.xf = xform(ox, oy, 0, bow_dir)
+    if model:
+        MV, MF, sup, B = model; zt = deck + 0.5; base = len(g.v)
+        for v in MV: g.V(v)
+        for f in MF:
+            a, b_, c = (MV[k] for k in f); cx = (a[0] + b_[0] + c[0]) / 3; cz = (a[2] + b_[2] + c[2]) / 3
+            m = WH if (cz > zt + 0.8 and cx < sup + 1.0) else ST if cz > zt - 0.6 else GD if zt - 2.4 < cz < zt - 1.6 \
+                else RED if cz < WZ + 0.2 else HUL
+            g.F((base + f[0], base + f[1], base + f[2]), m)
+        s0 = sup - 12.5
     def outline(sc, bowl, n=7):
         pts = [(0, -B / 2 * sc), (L - bowl, -B / 2 * sc)]
         for k in range(1, n):
             u = k / n; pts.append((L - bowl + bowl * u, -B / 2 * sc * math.cos(u * math.pi / 2) ** 0.7))
         pts.append((L, 0.0))
         return pts + [(x, -y) for x, y in pts[-2:0:-1]] + [(0, B / 2 * sc)]
-    secs = [(deck, outline(1.0, 0.16 * L)), (WZ + 0.3, outline(0.98, 0.15 * L)), (WZ - 0.3, outline(0.98, 0.15 * L)),
+    secs = [] if model else [(deck, outline(1.0, 0.16 * L)), (WZ + 0.3, outline(0.98, 0.15 * L)), (WZ - 0.3, outline(0.98, 0.15 * L)),
             (-9.0, outline(0.8, 0.2 * L))]
     ids = [[g.V((x, y, z)) for x, y in pts] for z, pts in secs]
-    n = len(ids[0]); g.F(ids[0], HUL); g.F(ids[-1][::-1], HUL)
-    for s_ in range(3):
+    if ids: n = len(ids[0]); g.F(ids[0], HUL); g.F(ids[-1][::-1], HUL)
+    for s_ in range(3 if ids else 0):
         for k in range(n):
             g.F((ids[s_ + 1][k], ids[s_ + 1][(k + 1) % n], ids[s_][(k + 1) % n], ids[s_][k]), RED if s_ == 2 else HUL)
-    g.box(0.5, L * 0.84, -B / 2 - 0.03, B / 2 + 0.03, deck - 1.6, deck - 1.2, GD)          # gold stripe
-    s0 = 4.0 if sup_at_stern else L * 0.75
-    g.box(s0, s0 + 12, -B * 0.42, B * 0.42, deck, deck + 17, WH)                        # accommodation
-    for k in range(5): g.box(s0 - 0.05, s0 + 12.05, -B * 0.43, B * 0.43, deck + 2 + k * 3, deck + 3.1 + k * 3, GL)
-    g.box(s0 + 1, s0 + 9, -B / 2 - 1.5, B / 2 + 1.5, deck + 17, deck + 19.5, WH)          # bridge with wings
-    g.box(s0 + 8.9, s0 + 9.05, -B / 2 - 1.4, B / 2 + 1.4, deck + 17.6, deck + 19.0, GL)
-    g.box(s0 + 0.5, s0 + 4.5, -2.5, 2.5, deck + 17, deck + 24, DKk); g.box(s0 + 0.45, s0 + 4.55, -2.55, 2.55, deck + 21, deck + 22.2, GD)
-    rows = int((B - 1.5) // 2.5); y0 = -(rows * 2.5) / 2 + 1.25
+    if not model:
+      g.box(0.5, L * 0.84, -B / 2 - 0.03, B / 2 + 0.03, deck - 1.6, deck - 1.2, GD)          # gold stripe
+      s0 = 4.0 if sup_at_stern else L * 0.75
+      g.box(s0, s0 + 12, -B * 0.42, B * 0.42, deck, deck + 17, WH)                        # accommodation
+      for k in range(5): g.box(s0 - 0.05, s0 + 12.05, -B * 0.43, B * 0.43, deck + 2 + k * 3, deck + 3.1 + k * 3, GL)
+      g.box(s0 + 1, s0 + 9, -B / 2 - 1.5, B / 2 + 1.5, deck + 17, deck + 19.5, WH)          # bridge with wings
+      g.box(s0 + 8.9, s0 + 9.05, -B / 2 - 1.4, B / 2 + 1.4, deck + 17.6, deck + 19.0, GL)
+      g.box(s0 + 0.5, s0 + 4.5, -2.5, 2.5, deck + 17, deck + 24, DKk); g.box(s0 + 0.45, s0 + 4.55, -2.55, 2.55, deck + 21, deck + 22.2, GD)
+    rows = int((B * (0.9 if model else 1.0) - 1.5) // 2.5); y0 = -(rows * 2.5) / 2 + 1.25
     bays = []; x = s0 + 14.5
     while x + CL < L * 0.84:
         bays.append(x + CL / 2); x += CL + 0.9
     for bi, bx in enumerate(bays):
-        g.box(bx - CL / 2 - 0.2, bx + CL / 2 + 0.2, y0 - 1.3, y0 + rows * 2.5 - 1.2, deck, deck + 0.5, ST)
+        if not model: g.box(bx - CL / 2 - 0.2, bx + CL / 2 + 0.2, y0 - 1.3, y0 + rows * 2.5 - 1.2, deck, deck + 0.5, ST)
         for r_ in range(rows):
             cy = y0 + r_ * 2.5
             tmax = rnd.randint(*tiers)
@@ -422,11 +462,14 @@ def ship(name, L, B, deck, bow_dir, ox, oy, sup_at_stern=True, tiers=(2, 6), ski
 DECK1, DECK2 = 7.0, 6.0
 SHIP1 = dict(L=172.0, B=28.0, ox=W(127, 36)[0], oy=W(127, 36)[1], dir=math.pi / 2)
 SHIP2 = dict(L=138.0, B=22.0, ox=W(296, 18)[0], oy=W(296, 18)[1], dir=math.pi)
-CR1 = [(1, 4), (4, 6), (7, 3)]          # pier cranes: (bay index, row index) they work on
+MODEL1 = load_glb(172.0, DECK1 + 0.5)
+if MODEL1: SHIP1['B'] = MODEL1[3]
+_nb = int((172.0 * 0.84 - ((MODEL1[2] - 12.5) if MODEL1 else 4.0) - 14.5 - CL) // (CL + 0.9)) + 1   # bays on ship 1
+CR1 = [(1, 4), (_nb // 2, 6), (_nb - 2, 3)]   # pier cranes: (bay index, row index) they work on
 CR2 = [(2, 3), (6, 5)]
 rnd_state = rnd.getstate()
 skip1 = {(b, r): 3 for b, r in CR1}; skip2 = {(b, r): 2 for b, r in CR2}
-bays1, y01, rows1 = ship('gd_s3_ship1', SHIP1['L'], SHIP1['B'], DECK1, SHIP1['dir'], SHIP1['ox'], SHIP1['oy'], True, (2, 6), skip1)
+bays1, y01, rows1 = ship('gd_s3_ship1', SHIP1['L'], SHIP1['B'], DECK1, SHIP1['dir'], SHIP1['ox'], SHIP1['oy'], True, (2, 6), skip1, MODEL1)
 bays2, y02, rows2 = ship('gd_s3_ship2', SHIP2['L'], SHIP2['B'], DECK2, SHIP2['dir'], SHIP2['ox'], SHIP2['oy'], True, (1, 4), skip2)
 def ship_pt(sh, bx, cy):
     f = xform(sh['ox'], sh['oy'], 0, sh['dir']); return f((bx, cy, 0))[:2]
