@@ -1,7 +1,7 @@
 # STEP 1 of the yard upgrade: a lawn strip with a concrete curb along the office's side wall (right of the front)
 # with a row of 4 "shaped" low-poly trees (trunk, side branches, faceted ball crowns). Clear of the truck route and of the
 # planned car parking. New objects: "gd_lawn_1", "gd_trees_1" (delete them to remove). Run again = rebuilt.
-TREES = 12
+TREES = 7
 SEED = 3
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix
@@ -10,7 +10,8 @@ assert sc.get('gd_xmap'), 'expects the reshaped layout (reshape.py)'
 LAWNS = [                                    # convex outlines, counter-clockwise, current layout (metres)
     [(307.3, 29.0), (315.4, 29.0), (315.4, 51.8), (307.3, 51.8)],          # lawn along the office's side wall
 ]
-TREE_AT = [(309.1, 30.6 + 3.5 * k) for k in range(6)] + [(313.4, 32.4 + 3.5 * k) for k in range(6)]   # 2 staggered rows
+TREE_AT = [(309.0, 30.8, 'branchy'), (313.5, 33.6, 'ball'), (309.4, 37.4, 'cone'), (313.2, 40.9, 'twin'),
+           (308.9, 44.2, 'column'), (313.6, 47.6, 'branchy'), (309.3, 50.3, 'ball')]   # thinned, every tree different
 def inset(poly, d):                          # convex CCW polygon moved inwards by d
     P = [Vector(p) for p in poly]; n = len(P); L = []
     for i in range(n):
@@ -86,7 +87,35 @@ def tree(p):                                 # "shaped" tree like the reference:
     if rnd.random() < 0.7:                   # little lobe low on the trunk, like the reference
         q = base.lerp(top, 0.38); ang = rnd.uniform(0, 2 * math.pi)
         crown(q + Vector((math.cos(ang) * 0.35, math.sin(ang) * 0.5, 0)), 0.62 * s, 1 - g)
-for p in TREE_AT[:TREES]: tree(Vector(p))
+def cone_layer(c, r, h, slot):                # one low-poly cone tier of a fir
+    res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=7, radius1=r, radius2=0.02, depth=h,
+                                matrix=Matrix.Translation(c + Vector((0, 0, h / 2))) @ Matrix.Rotation(rnd.uniform(0, 1), 4, 'Z'))
+    for v in res['verts']: v.co += Vector((rnd.uniform(-0.06, 0.06), rnd.uniform(-0.06, 0.06), 0))
+    for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = slot
+def ball(p):                                 # round maple: short trunk, one big faceted ball + two small ones
+    b = Vector((p.x, p.y, ZG)); t = b + Vector((rnd.uniform(-0.1, 0.1), rnd.uniform(-0.1, 0.1), 2.4))
+    limb(b, t, 0.28, 0.18); g = rnd.choice((0, 1))
+    crown(t + Vector((0, 0, 1.5)), 2.0, g)
+    for k in range(2):
+        a = rnd.uniform(0, 2 * math.pi); crown(t + Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, 0.5)), 0.9, 1 - g)
+def column(p):                               # columnar tree: stacked balls getting smaller upwards
+    b = Vector((p.x, p.y, ZG)); t = b + Vector((0, 0, 1.6)); limb(b, t, 0.24, 0.16); g = rnd.choice((0, 1))
+    z = 1.6
+    for r in (1.35, 1.2, 1.0, 0.7):
+        crown(b + Vector((rnd.uniform(-0.15, 0.15), rnd.uniform(-0.15, 0.15), z + r)), r, g); z += r * 1.35; g = 1 - g
+def cone(p):                                 # low-poly fir: 3 tiers
+    b = Vector((p.x, p.y, ZG)); limb(b, b + Vector((0, 0, 1.3)), 0.22, 0.15)
+    z = 1.0
+    for r, h in ((2.0, 2.4), (1.55, 2.1), (1.05, 1.9)):
+        cone_layer(b + Vector((0, 0, z)), r, h, 0); z += h * 0.55
+def twin(p):                                 # two trunks splitting in a V, a crown on each
+    b = Vector((p.x, p.y, ZG)); fork = b + Vector((0, 0, 1.3)); limb(b, fork, 0.3, 0.22); g = rnd.choice((0, 1))
+    a = rnd.uniform(0, math.pi)
+    for sgn, hh, r in ((1, 3.3, 1.5), (-1, 2.7, 1.25)):
+        e = fork + Vector((math.cos(a) * 1.1 * sgn, math.sin(a) * 0.6 * sgn, hh))
+        limb(fork, e, 0.18, 0.1); crown(e + Vector((0, 0, r * 0.7)), r, g); g = 1 - g
+KINDS = {'branchy': lambda p: tree(p), 'ball': ball, 'column': column, 'cone': cone, 'twin': twin}
+for x, y, kind in TREE_AT[:TREES]: KINDS[kind](Vector((x, y)))
 me = bpy.data.meshes.new('gd_trees_1'); bm.to_mesh(me); bm.free()
 for p in me.polygons: p.use_smooth = False
 me.materials.append(mat('GD_tree_green', (0.06, 0.26, 0.04), 0.8))
@@ -94,4 +123,4 @@ me.materials.append(mat('GD_tree_green2', (0.09, 0.32, 0.05), 0.8))
 me.materials.append(mat('GD_tree_trunk', (0.2, 0.08, 0.03), 0.9))
 tr = bpy.data.objects.new('gd_trees_1', me); coll().objects.link(tr)
 bpy.ops.wm.save_mainfile()
-print('[grandar] step 1: %d lawns with a curb + %d round trees; saved' % (len(LAWNS), min(TREES, len(TREE_AT))))
+print('[grandar] step 1: %d lawns with a curb + %d trees of 5 kinds; saved' % (len(LAWNS), min(TREES, len(TREE_AT))))
