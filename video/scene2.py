@@ -12,15 +12,17 @@ CAM_DIST = 115.0               # move the camera closer / further (m)
 CAM_HFOV = 48.0                # horizontal field of view of cam2, degrees
 FLOORS = 4                     # office floors (ground + upper)
 CAM_MORE_DOWN = 15.0           # degrees: scene-2 camera looks this much more downwards than the scene-1 camera
-CONV = (226.0, 250.0, 38.7)    # conveyor x from, x to, y
+CONV = (226.0, 250.0, 43.0)    # conveyor x from, x to, y
 N_BOXES = 12
 BOX_SPEED = 0.7                # m/s (adjusted a little so the loop is seamless)
-LANE_Y = 38.9                  # forklift lane between the wall and the first rack row
-GAPS = (236.0, 258.0)          # cross-aisles cut through all rack rows (x centres), the forklift uses the 2nd one
+LANE_Y = 45.0                  # forklift home (y) on the open floor in front of the racks
+GAPS = (236.0, 258.0)          # cross-aisles through the rack rows (x centres), the forklift uses the 2nd one
+ROWS = ((52.5, 2), (59.5, 2), (66.9, 1))   # rack rows near the back wall: centre y, 2 = back-to-back, 1 = single
+LEVELS_R = (0.0, 2.0, 3.9)     # pallet levels (floor + 2 beam levels)
+FILL = 0.75                    # share of pallet places that are filled
 GAP_W = 3.6
-KEEP_BOXES = 0.4               # share of the boxes on the racks that stay
-AISLE_Y = 44.3                 # aisle between rack rows 1 and 2
-SLOT = (262.0, 47.0, 2.03)     # where the forklift puts the pallet: x, y, height of the pallet bottom (rack level 2)
+AISLE_Y = 56.0                 # aisle between rack rows 1 and 2
+SLOT = (GAPS[1] + 1.8 + 1.35, 58.9, 2.01)   # where the forklift puts the pallet: x, y, pallet bottom (row 2, level 2)
 SEED = 11
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix
@@ -88,38 +90,9 @@ bmesh.ops.bisect_plane(bm, geom=geom, plane_co=imw @ Vector((0, 0, CUT_Z)), plan
 up = [f for f in bm.faces if in_band(wc(f)) and wc(f).z > CUT_Z + 0.01]
 bmesh.ops.delete(bm, geom=up, context='FACES')          # dock-side wall + canopy above CUT_Z
 def in_racks(c): return 214.0 < c.x < OX0 - 0.3 and 40.2 < c.y < 66.8 and c.z > 0.06
-px_ = (n3.transposed() @ Vector((1, 0, 0))).normalized()
-for g in GAPS:
-    for xe in (g - GAP_W / 2, g + GAP_W / 2):
-        rk = [f for f in bm.faces if in_racks(wc(f))]
-        geom = rk + list({e for f in rk for e in f.edges}) + list({v for f in rk for v in f.verts})
-        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=imw @ Vector((xe, 0, 0)), plane_no=px_)
-gapf = [f for f in bm.faces if in_racks(wc(f)) and any(abs(wc(f).x - g) < GAP_W / 2 for g in GAPS)]
-bmesh.ops.delete(bm, geom=gapf, context='FACES')        # cross-aisles through the racks
-lay = bm.faces.layers.float_color.get('Col') or bm.faces.layers.color.get('Col')
-bm.faces.index_update(); seen = set(); islands = []
-for f in bm.faces:
-    if f.index in seen or not in_racks(wc(f)): continue
-    st = [f]; isl = []; seen.add(f.index)
-    while st:
-        q = st.pop(); isl.append(q)
-        for e in q.edges:
-            for h in e.link_faces:
-                if h.index not in seen: seen.add(h.index); st.append(h)
-    islands.append(isl)
-drop = []
-for isl in islands:
-    W_ = [mw @ v.co for q in isl for v in q.verts]
-    sx_ = max(p.x for p in W_) - min(p.x for p in W_); sy_ = max(p.y for p in W_) - min(p.y for p in W_)
-    sz_ = max(p.z for p in W_) - min(p.z for p in W_)
-    if max(sx_, sy_, sz_) > 1.4 or lay is None: continue
-    cc = isl[0][lay]
-    carton = (cc[0] - cc[2] > 0.12) or min(cc[0], cc[1], cc[2]) > 0.45
-    cx_ = sum(p.x for p in W_) / len(W_); cy_ = sum(p.y for p in W_) / len(W_); cz_ = sum(p.z for p in W_) / len(W_)
-    in_slot = abs(cx_ - SLOT[0]) < 1.7 and abs(cy_ - SLOT[1]) < 1.3 and SLOT[2] - 0.2 < cz_ < SLOT[2] + 2.2
-    if carton and (in_slot or rnd.random() > KEEP_BOXES): drop += isl
-dropped = len(drop)
-bmesh.ops.delete(bm, geom=list(set(drop)), context='FACES')
+oldr = [f for f in bm.faces if in_racks(wc(f))]
+bmesh.ops.delete(bm, geom=oldr, context='FACES')        # the original dense racks go; new ones are built below
+dropped = len(oldr)
 bm.faces.ensure_lookup_table()
 OX1 = max(p.x for p in Pw if p.z > top - 1.5)           # office right side
 def in_office(c): return OX0 + 0.1 < c.x < OX1 + 1.0
@@ -172,10 +145,11 @@ box(xs - 0.3, xs + 0.3, CY - 0.75, CY + 0.75, 1.8, 2.05, GOLD)
 box(X1 - 0.9, X1 + 1.3, CY - 0.8, CY + 0.8, 0.0, 1.7, MACH)                               # end machine
 box(X1 - 0.92, X1 - 0.9, CY - 0.5, CY + 0.5, 0.84, 1.45, DARK)
 box(X1 - 0.9, X1 + 1.3, CY - 0.8, CY + 0.8, 1.7, 1.8, GOLD)
-for y in (40.55,): box(214.0, OX0 - 1.0, y - 0.06, y + 0.06, 0.04, 0.06, LINE)             # rack safety line
+for y in (ROWS[0][0] - 1.5,): box(214.0, OX0 - 1.0, y - 0.06, y + 0.06, 0.04, 0.06, LINE)   # rack safety line
 FORK_A = FORK_B = GAPS[1]
-for (a, b, c, d) in ((FORK_B - 2.6, FORK_A + 2.6, 37.05, 37.17), (FORK_B - 2.6, FORK_A + 2.6, 40.25, 40.37),
-                     (FORK_B - 2.6, FORK_B - 2.48, 37.05, 40.37), (FORK_A + 2.48, FORK_A + 2.6, 37.05, 40.37)):
+zy0, zy1 = LANE_Y - 2.2, LANE_Y + 2.2
+for (a, b, c, d) in ((FORK_B - 2.6, FORK_A + 2.6, zy0, zy0 + 0.12), (FORK_B - 2.6, FORK_A + 2.6, zy1 - 0.12, zy1),
+                     (FORK_B - 2.6, FORK_B - 2.48, zy0, zy1), (FORK_A + 2.48, FORK_A + 2.6, zy0, zy1)):
     box(a, b, c, d, 0.04, 0.06, LINE)                                                     # forklift working zone
 me = bpy.data.meshes.new('gd_s2_props'); bm.to_mesh(me); bm.free()
 for m in (mat('GD_s2_wall', (0.82, 0.8, 0.74), 0.8), mat('GD_s2_metal', (0.55, 0.57, 0.6), 0.35, 0.8),
@@ -184,6 +158,55 @@ for m in (mat('GD_s2_wall', (0.82, 0.8, 0.74), 0.8), mat('GD_s2_metal', (0.55, 0
           mat('GD_s2_line', (0.85, 0.65, 0.05), 0.6)):
     me.materials.append(m)
 ob = bpy.data.objects.new('gd_s2_props', me); c2.objects.link(ob)
+# ---------------- new pallet racks near the back wall, every box on a pallet
+bm = bmesh.new()
+UPR, BEAM, PAL, C1, C2, C3, WRAP = range(7)
+BAY = 2.7; DEP = 1.1
+def segs():                                     # x ranges of rack runs between the cross-aisles
+    edges = [214.5] + [v for g in GAPS for v in (g - GAP_W / 2, g + GAP_W / 2)] + [OX0 - 0.8]
+    return [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
+def pallet_load(cx, cy, z):
+    box(cx - 0.4, cx + 0.4, cy - 0.55, cy + 0.55, z, z + 0.14, PAL)
+    if rnd.random() < 0.3:                      # stretch-wrapped block
+        h = rnd.uniform(0.8, 1.4); box(cx - 0.38, cx + 0.38, cy - 0.53, cy + 0.53, z + 0.14, z + 0.14 + h, WRAP); return
+    layers = rnd.choice((1, 2, 2, 3)); bh = rnd.uniform(0.32, 0.45)
+    for lz in range(layers):
+        for ix in range(2):
+            for iy in range(3):
+                if lz == layers - 1 and rnd.random() < 0.15: continue
+                x0_ = cx - 0.38 + ix * 0.38; y0_ = cy - 0.53 + iy * 0.353
+                box(x0_ + 0.01, x0_ + 0.37, y0_ + 0.01, y0_ + 0.343, z + 0.14 + lz * bh, z + 0.14 + (lz + 1) * bh - 0.01,
+                    rnd.choice((C1, C2, C3)))
+npal = 0
+for ry, kind in ROWS:
+    sides = (-1, 1) if kind == 2 else (-1,)
+    for xa, xb in segs():
+        nb = max(1, int((xb - xa) // BAY)); bw = (xb - xa) / nb
+        for i in range(nb + 1):                 # upright frames
+            ux = xa + i * bw
+            for sd in sides:
+                for yy in (ry + sd * 0.08, ry + sd * (DEP + 0.08)):
+                    box(ux - 0.05, ux + 0.05, yy - 0.05, yy + 0.05, 0.0, LEVELS_R[-1] + 2.0, UPR)
+        for lv in LEVELS_R[1:]:                 # beams
+            for sd in sides:
+                for yy in (ry + sd * 0.08, ry + sd * (DEP + 0.08)):
+                    box(xa, xb, yy - 0.04, yy + 0.04, lv - 0.12, lv, BEAM)
+        for i in range(nb):                     # pallets: 3 per bay and level
+            for sd in sides:
+                cy_ = ry + sd * (0.08 + DEP / 2)
+                for lv in LEVELS_R:
+                    for k in range(3):
+                        cx_ = xa + i * bw + bw * (k + 0.5) / 3
+                        if abs(cx_ - SLOT[0]) < 1.3 and abs(cy_ - SLOT[1]) < 1.0 and abs(lv - SLOT[2]) < 0.5: continue
+                        if rnd.random() > FILL: continue
+                        pallet_load(cx_, cy_, lv); npal += 1
+me = bpy.data.meshes.new('gd_racks'); bm.to_mesh(me); bm.free()
+for m in (mat('GD_rack_upright', (0.12, 0.13, 0.15), 0.5, 0.6), mat('GD_rack_beam', (0.78, 0.5, 0.08), 0.45, 0.4),
+          mat('GD_pallet', (0.42, 0.28, 0.14), 0.85), mat('GD_carton_1', (0.62, 0.42, 0.22), 0.8),
+          mat('GD_carton_2', (0.7, 0.5, 0.28), 0.8), mat('GD_carton_3', (0.55, 0.37, 0.19), 0.8),
+          mat('GD_wrap', (0.8, 0.82, 0.84), 0.25)):
+    me.materials.append(m)
+ob = bpy.data.objects.new('gd_racks', me); c2.objects.link(ob)
 # ---------------- office: floors, columns, desk islands, computers, people
 bm = bmesh.new()
 def boxr(cx, cy, z0, sx, sy, sz, ang, slot):
@@ -459,5 +482,5 @@ s2.camera = cam2
 s2.frame_set(1)
 bpy.ops.wm.save_mainfile()
 print('[grandar] scene 2 "%s": ceiling faces removed %d, wall/canopy faces cut %d, %d boxes on the conveyor at %.2f m/s, '
-      'forklift trips through the cross-aisle, %d rack boxes removed, office %d floors / %d workplaces, %d frames (2 x scene 1); saved. Look through cam2: mouse over the 3D view, Numpad 0'
-      % (S2, nslab, ncut, N_BOXES, v, dropped, FLOORS, nseat, P))
+      'forklift trips through the cross-aisle, %d old rack faces replaced by new racks with %d pallets, office %d floors / %d workplaces, %d frames (2 x scene 1); saved. Look through cam2: mouse over the 3D view, Numpad 0'
+      % (S2, nslab, ncut, N_BOXES, v, dropped, npal, FLOORS, nseat, P))
