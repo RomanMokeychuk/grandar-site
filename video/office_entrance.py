@@ -24,7 +24,8 @@ for f in bm.faces:
             for h in e.link_faces:
                 if h.index not in seen: seen.add(h.index); st.append(h)
     vs = {v for q in isl for v in q.verts}; W = [mw @ v.co for v in vs]
-    if min(p.x for p in W) > ox1 - 0.4 and max(p.z for p in W) < 7.2 and max(p.y for p in W) - min(p.y for p in W) < 9.0:
+    if min(p.x for p in W) > ox1 - 1.6 and max(p.z for p in W) < 7.2 and max(p.y for p in W) - min(p.y for p in W) < 9.0 \
+       and max(p.x for p in W) - min(p.x for p in W) < 9.0:
         hide |= {v.index for v in vs}
 bm.free()
 vg = w.vertex_groups.get('gd_portal_hidden') or w.vertex_groups.new(name='gd_portal_hidden')
